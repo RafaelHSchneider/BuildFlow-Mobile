@@ -6,9 +6,10 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 
-export default function LoginForm({ onLogin, loading }) {
+export default function LoginForm({ onLogin, loading, error, onDismissError }) {
   const [email, setEmail] = useState('camila.rocha@construtora.com.br');
   const [senha, setSenha] = useState('');
   const [mostrarSenha, setMostrarSenha] = useState(false);
@@ -16,11 +17,23 @@ export default function LoginForm({ onLogin, loading }) {
   const handleLogin = () => {
     if (email && senha) {
       onLogin(email, senha);
+    } else {
+      Alert.alert('Erro', 'Por favor, preencha todos os campos');
     }
   };
 
   return (
     <View style={styles.container}>
+      {/* Error Message */}
+      {error && (
+        <View style={styles.errorContainer}>
+          <Text style={styles.errorText}>⚠️ {error}</Text>
+          <TouchableOpacity onPress={onDismissError}>
+            <Text style={styles.errorClose}>✕</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
       {/* Email Field */}
       <View style={styles.fieldContainer}>
         <Text style={styles.label}>E-MAIL CORPORATIVO</Text>
@@ -100,6 +113,30 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 24,
     paddingVertical: 32,
+  },
+  errorContainer: {
+    backgroundColor: '#FFEBEE',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderLeftWidth: 4,
+    borderLeftColor: '#C62828',
+  },
+  errorText: {
+    fontSize: 12,
+    color: '#C62828',
+    fontWeight: '600',
+    flex: 1,
+  },
+  errorClose: {
+    fontSize: 16,
+    color: '#C62828',
+    fontWeight: 'bold',
+    marginLeft: 8,
   },
   fieldContainer: {
     marginBottom: 24,

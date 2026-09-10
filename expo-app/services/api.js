@@ -39,3 +39,8 @@ export const api = {
   // DELETE
   delete: (endpoint) => apiCall(endpoint, { method: 'DELETE' }),
 };
+
+// Funções de autenticação
+export const auth = {
+  login: (email, password) => api.post('/auth/login', { email, password }),
+};

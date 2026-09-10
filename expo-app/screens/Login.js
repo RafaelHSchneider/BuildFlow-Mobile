@@ -1,29 +1,31 @@
 import { useState } from 'react';
-import { StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
-import { api } from '../services/api';
+import { StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import { auth } from '../services/api';
 import LoginHeader from '../components/auth/LoginHeader';
 import LoginForm from '../components/auth/LoginForm';
 
 export default function Login({ onLoginSuccess }) {
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-  const handleLogin = async (email, senha) => {
+  const handleLogin = async (email, password) => {
     setLoading(true);
+    setError(null);
     try {
-      // TODO: Integrar com API real de login
-      // const response = await api.post('/auth/login', { email, senha });
+      console.log('Enviando requisição de login para:', email);
+      const response = await auth.login(email, password);
+      console.log('Resposta do servidor:', response);
       
-      // Por enquanto, apenas valida localmente
-      if (email && senha) {
-        console.log('Login com sucesso:', email);
-        // Simulando delay de requisição
-        setTimeout(() => {
-          onLoginSuccess();
-          setLoading(false);
-        }, 1000);
+      if (response && response.access_token) {
+        console.log('Login com sucesso!');
+        onLoginSuccess();
+      } else {
+        setError('Credenciais inválidas. Tente novamente.');
       }
-    } catch (error) {
-      console.error('Erro ao fazer login:', error);
+    } catch (err) {
+      console.error('Erro ao fazer login:', err.message);
+      setError('Erro ao conectar ao servidor. Verifique sua conexão e tente novamente.');
+    } finally {
       setLoading(false);
     }
   };
@@ -38,7 +40,12 @@ export default function Login({ onLoginSuccess }) {
         showsVerticalScrollIndicator={false}
       >
         <LoginHeader />
-        <LoginForm onLogin={handleLogin} loading={loading} />
+        <LoginForm
+          onLogin={handleLogin}
+          loading={loading}
+          error={error}
+          onDismissError={() => setError(null)}
+        />
       </ScrollView>
     </KeyboardAvoidingView>
   );
