@@ -1,0 +1,196 @@
+import { useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  ActivityIndicator,
+} from 'react-native';
+
+export default function LoginForm({ onLogin, loading }) {
+  const [email, setEmail] = useState('camila.rocha@construtora.com.br');
+  const [senha, setSenha] = useState('');
+  const [mostrarSenha, setMostrarSenha] = useState(false);
+
+  const handleLogin = () => {
+    if (email && senha) {
+      onLogin(email, senha);
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      {/* Email Field */}
+      <View style={styles.fieldContainer}>
+        <Text style={styles.label}>E-MAIL CORPORATIVO</Text>
+        <View style={styles.inputContainer}>
+          <Text style={styles.inputIcon}>✉️</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="seu.email@empresa.com.br"
+            placeholderTextColor="#CCC"
+            value={email}
+            onChangeText={setEmail}
+            editable={!loading}
+            keyboardType="email-address"
+          />
+        </View>
+      </View>
+
+      {/* Password Field */}
+      <View style={styles.fieldContainer}>
+        <View style={styles.labelContainer}>
+          <Text style={styles.label}>SENHA</Text>
+          <TouchableOpacity>
+            <Text style={styles.forgotPassword}>Esqueceu a senha?</Text>
+          </TouchableOpacity>
+        </View>
+        <View style={styles.inputContainer}>
+          <Text style={styles.inputIcon}>🔐</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Digite sua senha"
+            placeholderTextColor="#CCC"
+            value={senha}
+            onChangeText={setSenha}
+            secureTextEntry={!mostrarSenha}
+            editable={!loading}
+          />
+          <TouchableOpacity
+            onPress={() => setMostrarSenha(!mostrarSenha)}
+            style={styles.eyeButton}
+          >
+            <Text style={styles.eyeIcon}>{mostrarSenha ? '👁️' : '👁️‍🗨️'}</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Login Button */}
+      <TouchableOpacity
+        style={[styles.loginButton, !email || !senha || loading ? styles.loginButtonDisabled : {}]}
+        onPress={handleLogin}
+        disabled={!email || !senha || loading}
+      >
+        {loading ? (
+          <ActivityIndicator color="#FFF" />
+        ) : (
+          <>
+            <Text style={styles.loginButtonText}>Entrar no Sistema</Text>
+            <Text style={styles.loginButtonArrow}>→</Text>
+          </>
+        )}
+      </TouchableOpacity>
+
+      {/* Footer */}
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>
+          Precisa de acesso? <Text style={styles.footerLink}>Contate o Administrador da Obra</Text>
+        </Text>
+        <Text style={styles.footerSmall}>
+          BuildFlow v2.4 • Segurança de Dados Criptografada
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    paddingHorizontal: 24,
+    paddingVertical: 32,
+  },
+  fieldContainer: {
+    marginBottom: 24,
+  },
+  labelContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  label: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#2C3E7F',
+    letterSpacing: 0.5,
+  },
+  forgotPassword: {
+    fontSize: 12,
+    color: '#2C3E7F',
+    fontWeight: '600',
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F5F7FA',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  inputIcon: {
+    fontSize: 18,
+    marginRight: 8,
+  },
+  input: {
+    flex: 1,
+    paddingVertical: 14,
+    fontSize: 14,
+    color: '#333',
+  },
+  eyeButton: {
+    padding: 4,
+  },
+  eyeIcon: {
+    fontSize: 18,
+  },
+  loginButton: {
+    backgroundColor: '#2C3E7F',
+    borderRadius: 12,
+    paddingVertical: 16,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 16,
+    elevation: 3,
+    shadowColor: '#2C3E7F',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+  },
+  loginButtonDisabled: {
+    backgroundColor: '#B0B8D4',
+    opacity: 0.6,
+  },
+  loginButtonText: {
+    color: '#FFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  loginButtonArrow: {
+    color: '#FFF',
+    fontSize: 18,
+  },
+  footer: {
+    marginTop: 'auto',
+    paddingVertical: 20,
+    alignItems: 'center',
+  },
+  footerText: {
+    fontSize: 13,
+    color: '#999',
+    textAlign: 'center',
+    marginBottom: 4,
+  },
+  footerLink: {
+    color: '#2C3E7F',
+    fontWeight: '700',
+  },
+  footerSmall: {
+    fontSize: 11,
+    color: '#CCC',
+  },
+});
