@@ -1,6 +1,7 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { StyleSheet, ScrollView, View, Alert, Text, ActivityIndicator } from 'react-native';
-import { customers } from '../services/api';
+import { useFetch } from '../src/hooks';
+import { customers } from '../src/services/api';
 import ClientesHeader from '../components/clientes/ClientesHeader';
 import ClientesTitle from '../components/clientes/ClientesTitle';
 import SearchClientes from '../components/clientes/SearchClientes';
@@ -11,32 +12,16 @@ import CadastroClienteModal from '../components/clientes/CadastroClienteModal';
 
 export default function Clientes({ onMenuPress }) {
   const [searchText, setSearchText] = useState('');
-  const [clientesData, setClientesData] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [editarModalVisible, setEditarModalVisible] = useState(false);
   const [cadastroModalVisible, setCadastroModalVisible] = useState(false);
   const [clienteSelecionado, setClienteSelecionado] = useState(null);
 
-  // Buscar clientes da API
-  useEffect(() => {
-    const fetchClientes = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const response = await customers.getAll();
-        setClientesData(response);
-        console.log('Clientes carregados:', response);
-      } catch (err) {
-        console.error('Erro ao buscar clientes:', err.message);
-        setError('Erro ao carregar clientes. Tente novamente.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchClientes();
-  }, []);
+  // Usar hook useFetch para carregar clientes
+  const { data: clientesData = [], loading, error, refetch } = useFetch(
+    customers.getAll,
+    [],
+    true
+  );
 
   // Filter clientes by search
   const clientesFiltrados = useMemo(() => {
@@ -62,16 +47,28 @@ export default function Clientes({ onMenuPress }) {
     setEditarModalVisible(true);
   };
 
-  const handleSaveEdicao = (formData) => {
-    Alert.alert('Sucesso', `Cliente ${formData.name} atualizado com sucesso!`);
-    console.log('Dados salvos (edição):', formData);
-    setEditarModalVisible(false);
+  const handleSaveEdicao = async (formData) => {
+    try {
+      await customers.update(clienteSelecionado.id, formData);
+      refetch();
+      setEditarModalVisible(false);
+      Alert.alert('Sucesso', `Cliente ${formData.name} atualizado com sucesso!`);
+    } catch (err) {
+      Alert.alert('Erro', 'Falha ao atualizar cliente. Tente novamente.');
+      console.error('Erro ao atualizar cliente:', err.message);
+    }
   };
 
-  const handleSaveCadastro = (formData) => {
-    Alert.alert('Sucesso', `Cliente ${formData.name} cadastrado com sucesso!`);
-    console.log('Dados salvos (cadastro):', formData);
-    setCadastroModalVisible(false);
+  const handleSaveCadastro = async (formData) => {
+    try {
+      await customers.create(formData);
+      refetch();
+      setCadastroModalVisible(false);
+      Alert.alert('Sucesso', `Cliente ${formData.name} cadastrado com sucesso!`);
+    } catch (err) {
+      Alert.alert('Erro', 'Falha ao cadastrar cliente. Tente novamente.');
+      console.error('Erro ao cadastrar cliente:', err.message);
+    }
   };
 
   if (loading) {

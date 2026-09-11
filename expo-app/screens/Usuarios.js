@@ -1,6 +1,7 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { StyleSheet, ScrollView, View, Alert, Text, ActivityIndicator } from 'react-native';
-import { users } from '../services/api';
+import { useFetch } from '../src/hooks';
+import { users } from '../src/services/api';
 import UsuariosHeader from '../components/usuarios/UsuariosHeader';
 import UsuariosTitle from '../components/usuarios/UsuariosTitle';
 import SearchUsuarios from '../components/usuarios/SearchUsuarios';
@@ -11,31 +12,16 @@ import CadastroUsuarioModal from '../components/usuarios/CadastroUsuarioModal';
 
 export default function Usuarios({ onMenuPress }) {
   const [searchText, setSearchText] = useState('');
-  const [usuariosData, setUsuariosData] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [cadastroModalVisible, setCadastroModalVisible] = useState(false);
   const [usuarioSelecionado, setUsuarioSelecionado] = useState(null);
 
-  // Buscar usuários da API
-  useEffect(() => {
-    const fetchUsuarios = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const response = await users.getAll();
-        setUsuariosData(response);
-      } catch (err) {
-        console.error('Erro ao buscar usuários:', err.message);
-        setError('Erro ao carregar usuários. Tente novamente.');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchUsuarios();
-  }, []);
+  // Usar hook useFetch para carregar usuários
+  const { data: usuariosData = [], loading, error, refetch } = useFetch(
+    users.getAll,
+    [],
+    true
+  );
 
   // Filter usuários by search
   const usuariosFiltrados = useMemo(() => {
@@ -62,18 +48,8 @@ export default function Usuarios({ onMenuPress }) {
 
   const handleSalvarEdicao = async (formData) => {
     try {
-      // Call API to update user
       await users.update(usuarioSelecionado.id, formData);
-
-      // Update local state
-      setUsuariosData((prev) =>
-        prev.map((u) =>
-          u.id === usuarioSelecionado.id
-            ? { ...u, ...formData }
-            : u
-        )
-      );
-
+      refetch();
       setEditModalVisible(false);
       setUsuarioSelecionado(null);
       Alert.alert('Sucesso', 'Usuário atualizado com sucesso');
@@ -85,12 +61,8 @@ export default function Usuarios({ onMenuPress }) {
 
   const handleCadastrarUsuario = async (formData) => {
     try {
-      // Call API to create user
-      const novoUsuario = await users.create(formData);
-
-      // Add new user to local state
-      setUsuariosData((prev) => [...prev, novoUsuario]);
-
+      await users.create(formData);
+      refetch();
       setCadastroModalVisible(false);
       Alert.alert('Sucesso', 'Usuário cadastrado com sucesso');
     } catch (err) {
@@ -109,16 +81,8 @@ export default function Usuarios({ onMenuPress }) {
           text: 'Desativar',
           onPress: async () => {
             try {
-              // Call API to toggle active status
               await users.toggleActive(usuario.id);
-
-              // Update local state
-              setUsuariosData((prev) =>
-                prev.map((u) =>
-                  u.id === usuario.id ? { ...u, is_active: false } : u
-                )
-              );
-
+              refetch();
               Alert.alert('Sucesso', `${usuario.name} foi desativado`);
             } catch (err) {
               Alert.alert('Erro', 'Falha ao desativar usuário. Tente novamente.');

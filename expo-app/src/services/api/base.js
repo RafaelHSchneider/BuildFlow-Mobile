@@ -1,0 +1,63 @@
+// Configuração da API
+const API_BASE_URL = 'http://192.168.3.10:3000';
+
+let authToken = null;
+
+export const setAuthToken = (token) => {
+  authToken = token;
+};
+
+export const clearAuthToken = () => {
+  authToken = null;
+};
+
+export const getAuthToken = () => {
+  return authToken;
+};
+
+export const apiCall = async (endpoint, options = {}) => {
+  const url = `${API_BASE_URL}${endpoint}`;
+  
+  try {
+    const headers = {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    };
+
+    // Adicionar header de autorização se houver token
+    if (authToken) {
+      headers.Authorization = `Bearer ${authToken}`;
+    }
+
+    const body = options.body ? JSON.stringify(options.body) : undefined;
+
+    console.log(`[API] ${options.method || 'GET'} ${url}`, body ? JSON.parse(body) : '');
+
+    const response = await fetch(url, {
+      method: options.method || 'GET',
+      headers,
+      body,
+    });
+
+    const responseData = await response.json();
+
+    if (!response.ok) {
+      console.error(`[API Error] ${response.status}:`, responseData);
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    return responseData;
+  } catch (error) {
+    console.error('Erro na requisição:', error.message);
+    throw error;
+  }
+};
+
+// Helpers para métodos HTTP
+export const api = {
+  get: (endpoint) => apiCall(endpoint, { method: 'GET' }),
+  post: (endpoint, body) => apiCall(endpoint, { method: 'POST', body }),
+  put: (endpoint, body) => apiCall(endpoint, { method: 'PUT', body }),
+  patch: (endpoint, body) => apiCall(endpoint, { method: 'PATCH', body }),
+  delete: (endpoint) => apiCall(endpoint, { method: 'DELETE' }),
+};
