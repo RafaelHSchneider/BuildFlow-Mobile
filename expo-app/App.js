@@ -4,6 +4,8 @@ import Login from './screens/Login';
 import Dashboard from './screens/Dashboard';
 import Projetos from './screens/Projetos';
 import ProjetoDetalhe from './screens/ProjetoDetalhe';
+import Clientes from './screens/Clientes';
+import Usuarios from './screens/Usuarios';
 import Sidebar from './components/Sidebar';
 
 export default function App() {
@@ -55,6 +57,18 @@ export default function App() {
         return (
           <ProjetoDetalhe
             onBackPress={() => setCurrentRoute('Projetos')}
+          />
+        );
+      case 'Clientes':
+        return (
+          <Clientes
+            onMenuPress={() => setSidebarOpen(true)}
+          />
+        );
+      case 'Usuarios':
+        return (
+          <Usuarios
+            onMenuPress={() => setSidebarOpen(true)}
           />
         );
       default:

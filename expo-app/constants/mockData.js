@@ -38,6 +38,61 @@ export const MOCK_DATA = {
   ],
 };
 
+export const CLIENTES_MOCK_DATA = {
+  clientes: [
+    {
+      id: 1,
+      nome: 'Camila Rocha',
+      cargo: 'Diretoria Geral',
+      email: 'camila.rocha@construtora.com.br',
+      tipo: 'Admin',
+      status: 'ativo',
+      initiais: 'CR',
+      cor: '#2C3E7F',
+    },
+    {
+      id: 2,
+      nome: 'Lucas Mendes',
+      cargo: 'Obras Civis',
+      email: 'lucas.mendes@inovaimoveis.com.br',
+      tipo: 'Engenheiro',
+      status: 'ativo',
+      initiais: 'LM',
+      cor: '#1976D2',
+    },
+    {
+      id: 3,
+      nome: 'Rafael Duarte',
+      cargo: 'Logística Estrutural',
+      email: 'rafael.duarte@logtech.com.br',
+      tipo: 'Engenheiro',
+      status: 'ativo',
+      initiais: 'RD',
+      cor: '#F57C00',
+    },
+    {
+      id: 4,
+      nome: 'Mariana Fonseca',
+      cargo: 'Urbanismo & Projetos',
+      email: 'mariana.fonseca@engeurb.com.br',
+      tipo: 'Engenheiro',
+      status: 'inativo',
+      initiais: 'MF',
+      cor: '#9C27B0',
+    },
+    {
+      id: 5,
+      nome: 'Carlos Eduardo',
+      cargo: 'Gestor Técnico',
+      email: 'carlos.eduardo@buildflow.eng.br',
+      tipo: 'Admin',
+      status: 'ativo',
+      initiais: 'CE',
+      cor: '#4CAF50',
+    },
+  ],
+};
+
 export const PROJETOS_MOCK_DATA = {
   projetos: [
     {

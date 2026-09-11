@@ -1,0 +1,386 @@
+import { useState, useEffect } from 'react';
+import {
+  Modal,
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
+import { buscarEnderecoPorCep } from '../../services/cep';
+
+export default function EditarClienteModal({ visible, cliente, onClose, onSave }) {
+  const [formData, setFormData] = useState({
+    nome: '',
+    cargo: '',
+    email: '',
+    telefone: '',
+    cep: '',
+    rua: '',
+    numero: '',
+    complemento: '',
+    bairro: '',
+    cidade: '',
+    estado: '',
+  });
+
+  const [loadingCep, setLoadingCep] = useState(false);
+
+  useEffect(() => {
+    if (cliente) {
+      const endereco = typeof cliente.address === 'string' 
+        ? JSON.parse(cliente.address) 
+        : cliente.address || {};
+
+      setFormData({
+        nome: cliente.name || '',
+        cargo: cliente.cpf || '',
+        email: cliente.email || '',
+        telefone: cliente.phone || '',
+        cep: endereco.cep || '',
+        rua: endereco.street || '',
+        numero: endereco.number || '',
+        complemento: endereco.complement || '',
+        bairro: endereco.neighborhood || '',
+        cidade: endereco.city || '',
+        estado: endereco.state || '',
+      });
+    }
+  }, [cliente, visible]);
+
+  const handleBuscaCep = async () => {
+    if (!formData.cep || formData.cep.length < 8) {
+      Alert.alert('Erro', 'Digite um CEP válido (8 dígitos)');
+      return;
+    }
+
+    setLoadingCep(true);
+    try {
+      const endereco = await buscarEnderecoPorCep(formData.cep);
+      setFormData((prev) => ({
+        ...prev,
+        rua: endereco.rua,
+        bairro: endereco.bairro,
+        cidade: endereco.cidade,
+        estado: endereco.estado,
+      }));
+      Alert.alert('Sucesso', 'Endereço preenchido automaticamente');
+    } catch (error) {
+      Alert.alert('Erro', error.message);
+    } finally {
+      setLoadingCep(false);
+    }
+  };
+
+  const handleSave = () => {
+    if (!formData.nome || !formData.email) {
+      Alert.alert('Erro', 'Nome e email são obrigatórios');
+      return;
+    }
+    onSave(formData);
+  };
+
+  const handleInputChange = (field, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: value,
+    }));
+  };
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Editar Cliente</Text>
+          <TouchableOpacity onPress={onClose}>
+            <Text style={styles.closeIcon}>✕</Text>
+          </TouchableOpacity>
+        </View>
+
+        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+          {/* Nome */}
+          <View style={styles.fieldContainer}>
+            <Text style={styles.label}>Nome Completo</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Digite o nome"
+              value={formData.nome}
+              onChangeText={(value) => handleInputChange('nome', value)}
+            />
+          </View>
+
+          {/* Cargo */}
+          <View style={styles.fieldContainer}>
+            <Text style={styles.label}>CPF</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Digite o CPF"
+              value={formData.cargo}
+              onChangeText={(value) => handleInputChange('cargo', value)}
+            />
+          </View>
+
+          {/* Email */}
+          <View style={styles.fieldContainer}>
+            <Text style={styles.label}>E-mail Corporativo</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="seu.email@empresa.com.br"
+              keyboardType="email-address"
+              value={formData.email}
+              onChangeText={(value) => handleInputChange('email', value)}
+            />
+          </View>
+
+          {/* Telefone */}
+          <View style={styles.fieldContainer}>
+            <Text style={styles.label}>Telefone</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="(11) 99999-9999"
+              keyboardType="phone-pad"
+              value={formData.telefone}
+              onChangeText={(value) => handleInputChange('telefone', value)}
+            />
+          </View>
+
+          <Text style={styles.sectionTitle}>Endereço</Text>
+
+          {/* CEP */}
+          <View style={styles.fieldContainer}>
+            <Text style={styles.label}>CEP</Text>
+            <View style={styles.cepContainer}>
+              <TextInput
+                style={styles.cepInput}
+                placeholder="00000-000"
+                keyboardType="numeric"
+                value={formData.cep}
+                onChangeText={(value) => handleInputChange('cep', value)}
+              />
+              <TouchableOpacity
+                style={styles.buscarButton}
+                onPress={handleBuscaCep}
+                disabled={loadingCep}
+              >
+                {loadingCep ? (
+                  <ActivityIndicator color="#FFF" size="small" />
+                ) : (
+                  <Text style={styles.buscarButtonText}>🔍</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Estado */}
+          <View style={styles.fieldContainer}>
+            <Text style={styles.label}>Estado</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="SP"
+              maxLength={2}
+              value={formData.estado}
+              onChangeText={(value) => handleInputChange('estado', value.toUpperCase())}
+            />
+          </View>
+
+          {/* Cidade */}
+          <View style={styles.fieldContainer}>
+            <Text style={styles.label}>Cidade</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Digite a cidade"
+              value={formData.cidade}
+              onChangeText={(value) => handleInputChange('cidade', value)}
+            />
+          </View>
+
+          {/* Bairro */}
+          <View style={styles.fieldContainer}>
+            <Text style={styles.label}>Bairro</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Digite o bairro"
+              value={formData.bairro}
+              onChangeText={(value) => handleInputChange('bairro', value)}
+            />
+          </View>
+
+          {/* Rua */}
+          <View style={styles.fieldContainer}>
+            <Text style={styles.label}>Rua</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Digite o nome da rua"
+              value={formData.rua}
+              onChangeText={(value) => handleInputChange('rua', value)}
+            />
+          </View>
+
+          {/* Número */}
+          <View style={styles.fieldContainer}>
+            <Text style={styles.label}>Número</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Digite o número"
+              keyboardType="numeric"
+              value={formData.numero}
+              onChangeText={(value) => handleInputChange('numero', value)}
+            />
+          </View>
+
+          {/* Complemento */}
+          <View style={styles.fieldContainer}>
+            <Text style={styles.label}>Complemento</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Apto, sala, etc (opcional)"
+              value={formData.complemento}
+              onChangeText={(value) => handleInputChange('complemento', value)}
+            />
+          </View>
+
+          {/* Buttons */}
+          <View style={styles.buttonContainer}>
+            <TouchableOpacity
+              style={styles.cancelButton}
+              onPress={onClose}
+            >
+              <Text style={styles.cancelButtonText}>Cancelar</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.saveButton}
+              onPress={handleSave}
+            >
+              <Text style={styles.saveButtonText}>Salvar</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View style={{ height: 20 }} />
+        </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFF',
+    paddingTop: 40,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E0E0E0',
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#2C3E7F',
+  },
+  closeIcon: {
+    fontSize: 24,
+    color: '#999',
+  },
+  content: {
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+  },
+  fieldContainer: {
+    marginBottom: 16,
+  },
+  label: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#2C3E7F',
+    marginBottom: 6,
+    letterSpacing: 0.5,
+  },
+  input: {
+    backgroundColor: '#F5F7FA',
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    fontSize: 14,
+    color: '#333',
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#2C3E7F',
+    marginTop: 16,
+    marginBottom: 12,
+  },
+  cepContainer: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+  },
+  cepInput: {
+    flex: 1,
+    backgroundColor: '#F5F7FA',
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    fontSize: 14,
+    color: '#333',
+  },
+  buscarButton: {
+    backgroundColor: '#2C3E7F',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  buscarButtonText: {
+    fontSize: 16,
+  },
+  buttonContainer: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 24,
+  },
+  cancelButton: {
+    flex: 1,
+    backgroundColor: '#F5F7FA',
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    borderRadius: 8,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  cancelButtonText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#2C3E7F',
+  },
+  saveButton: {
+    flex: 1,
+    backgroundColor: '#2C3E7F',
+    borderRadius: 8,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  saveButtonText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#FFF',
+  },
+});

@@ -44,3 +44,12 @@ export const api = {
 export const auth = {
   login: (email, password) => api.post('/auth/login', { email, password }),
 };
+
+// Funções de clientes
+export const customers = {
+  getAll: () => api.get('/customers'),
+  getById: (id) => api.get(`/customers/${id}`),
+  create: (data) => api.post('/customers', data),
+  update: (id, data) => api.put(`/customers/${id}`, data),
+  delete: (id) => api.delete(`/customers/${id}`),
+};

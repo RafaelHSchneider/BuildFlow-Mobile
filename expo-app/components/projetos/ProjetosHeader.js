@@ -33,7 +33,7 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   menuIcon: {
-    fontSize: 24,
+    fontSize: 28,
     color: '#2C3E7F',
   },
   logoContainer: {

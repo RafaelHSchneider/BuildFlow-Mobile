@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   backIcon: {
-    fontSize: 24,
+    fontSize: 28,
     color: '#2C3E7F',
   },
   statusBadge: {
