@@ -7,6 +7,7 @@ import ProjetoDetalhe from './screens/ProjetoDetalhe';
 import Clientes from './screens/Clientes';
 import Usuarios from './screens/Usuarios';
 import Sidebar from './components/Sidebar';
+import { clearAuthToken } from './services/api';
 
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -19,6 +20,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    clearAuthToken();
     setIsLoggedIn(false);
     setCurrentRoute('Dashboard');
   };
@@ -88,6 +90,7 @@ export default function App() {
         onClose={() => setSidebarOpen(false)}
         onNavigate={handleNavigate}
         currentRoute={currentRoute}
+        onLogout={handleLogout}
       />
       <StatusBar style="auto" />
     </>

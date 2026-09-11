@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 export default function LoginForm({ onLogin, loading, error, onDismissError }) {
-  const [email, setEmail] = useState('camila.rocha@construtora.com.br');
+  const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [mostrarSenha, setMostrarSenha] = useState(false);
 

@@ -10,12 +10,16 @@ const getCorAvatar = (id) => {
   return cores[id % cores.length];
 };
 
-const getTipoBadgeColor = (tipo) => {
-  return tipo === 'Admin' ? '#2C3E7F' : '#1976D2';
+const getTipoBadgeColor = (role) => {
+  return role === 'ADMIN' ? '#2C3E7F' : '#1976D2';
 };
 
-const getStatusColor = (status) => {
-  return status === 'ativo' ? '#4CAF50' : '#999';
+const getStatusColor = (isActive) => {
+  return isActive ? '#4CAF50' : '#999';
+};
+
+const getTipoLabel = (role) => {
+  return role === 'ADMIN' ? 'Admin' : 'Engenheiro';
 };
 
 export default function UsuarioCard({ usuario, onEdit, onDesativar }) {
@@ -30,12 +34,12 @@ export default function UsuarioCard({ usuario, onEdit, onDesativar }) {
       <View style={styles.infoSection}>
         <Text style={styles.nome}>{usuario.name}</Text>
         <View style={styles.badges}>
-          <View style={[styles.badge, { backgroundColor: getTipoBadgeColor(usuario.type) }]}>
-            <Text style={styles.badgeText}>{usuario.type}</Text>
+          <View style={[styles.badge, { backgroundColor: getTipoBadgeColor(usuario.role) }]}>
+            <Text style={styles.badgeText}>{getTipoLabel(usuario.role)}</Text>
           </View>
-          <View style={[styles.badge, { backgroundColor: getStatusColor(usuario.status) }]}>
+          <View style={[styles.badge, { backgroundColor: getStatusColor(usuario.is_active) }]}>
             <Text style={styles.badgeText}>
-              {usuario.status === 'ativo' ? '● Ativo' : '● Inativo'}
+              {usuario.is_active ? '● Ativo' : '● Inativo'}
             </Text>
           </View>
         </View>

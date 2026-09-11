@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Alert } from 'react-native';
-import { auth } from '../services/api';
+import { auth, setAuthToken } from '../services/api';
 import LoginHeader from '../components/auth/LoginHeader';
 import LoginForm from '../components/auth/LoginForm';
 
@@ -18,6 +18,8 @@ export default function Login({ onLoginSuccess }) {
       
       if (response && response.access_token) {
         console.log('Login com sucesso!');
+        // Store the token globally for API calls
+        setAuthToken(response.access_token);
         onLoginSuccess();
       } else {
         setError('Credenciais inválidas. Tente novamente.');

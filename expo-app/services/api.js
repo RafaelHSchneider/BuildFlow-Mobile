@@ -1,24 +1,48 @@
 // Configuração da API
 const API_BASE_URL = 'http://192.168.3.10:3000';
 
+let authToken = null;
+
+export const setAuthToken = (token) => {
+  authToken = token;
+};
+
+export const clearAuthToken = () => {
+  authToken = null;
+};
+
 export const apiCall = async (endpoint, options = {}) => {
   const url = `${API_BASE_URL}${endpoint}`;
   
   try {
+    const headers = {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    };
+
+    // Add authorization header if token exists
+    if (authToken) {
+      headers.Authorization = `Bearer ${authToken}`;
+    }
+
+    const body = options.body ? JSON.stringify(options.body) : undefined;
+
+    console.log(`[API] ${options.method || 'GET'} ${url}`, body ? JSON.parse(body) : '');
+
     const response = await fetch(url, {
       method: options.method || 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        ...options.headers,
-      },
-      body: options.body ? JSON.stringify(options.body) : undefined,
+      headers,
+      body,
     });
 
+    const responseData = await response.json();
+
     if (!response.ok) {
+      console.error(`[API Error] ${response.status}:`, responseData);
       throw new Error(`HTTP error! status: ${response.status}`);
     }
 
-    return await response.json();
+    return responseData;
   } catch (error) {
     console.error('Erro na requisição:', error.message);
     throw error;
@@ -35,6 +59,9 @@ export const api = {
   
   // PUT
   put: (endpoint, body) => apiCall(endpoint, { method: 'PUT', body }),
+
+  // PATCH
+  patch: (endpoint, body) => apiCall(endpoint, { method: 'PATCH', body }),
   
   // DELETE
   delete: (endpoint) => apiCall(endpoint, { method: 'DELETE' }),
@@ -52,4 +79,14 @@ export const customers = {
   create: (data) => api.post('/customers', data),
   update: (id, data) => api.put(`/customers/${id}`, data),
   delete: (id) => api.delete(`/customers/${id}`),
+};
+
+// Funções de usuários
+export const users = {
+  getAll: () => api.get('/users'),
+  getById: (id) => api.get(`/users/${id}`),
+  create: (data) => api.post('/users', data),
+  update: (id, data) => api.patch(`/users/${id}`, data),
+  toggleActive: (id) => api.patch(`/users/${id}/toggle-active`, {}),
+  delete: (id) => api.delete(`/users/${id}`),
 };
