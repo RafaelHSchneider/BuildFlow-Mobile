@@ -17,11 +17,19 @@ export default function Clientes({ onMenuPress }) {
   const [clienteSelecionado, setClienteSelecionado] = useState(null);
 
   // Usar hook useFetch para carregar clientes
-  const { data: clientesData = [], loading, error, refetch } = useFetch(
+  const { data: rawData, loading, error, refetch } = useFetch(
     customers.getAll,
     [],
-    true
+    true,
+    []
   );
+
+  const clientesData = useMemo(() => {
+    if (Array.isArray(rawData)) return rawData;
+    if (Array.isArray(rawData?.data)) return rawData.data;
+    if (Array.isArray(rawData?.customers)) return rawData.customers;
+    return [];
+  }, [rawData]);
 
   // Filter clientes by search
   const clientesFiltrados = useMemo(() => {
@@ -32,9 +40,9 @@ export default function Clientes({ onMenuPress }) {
     const search = searchText.toLowerCase();
     return clientesData.filter(
       (cliente) =>
-        cliente.name.toLowerCase().includes(search) ||
-        cliente.email.toLowerCase().includes(search) ||
-        cliente.cpf.toLowerCase().includes(search)
+        cliente.name?.toLowerCase().includes(search) ||
+        cliente.email?.toLowerCase().includes(search) ||
+        cliente.cpf?.toLowerCase().includes(search)
     );
   }, [clientesData, searchText]);
 
@@ -93,18 +101,26 @@ export default function Clientes({ onMenuPress }) {
       )}
 
       <View style={styles.clientesContainer}>
-        {clientesFiltrados.map((cliente) => (
-          <ClienteCard
-            key={cliente.id}
-            cliente={cliente}
-            onEdit={handleEditCliente}
-          />
-        ))}
+        {clientesFiltrados && clientesFiltrados.length > 0 ? (
+          clientesFiltrados.map((cliente) => (
+            <ClienteCard
+              key={cliente.id}
+              cliente={cliente}
+              onEdit={handleEditCliente}
+            />
+          ))
+        ) : (
+          !loading && (
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyText}>Nenhum cliente encontrado</Text>
+            </View>
+          )
+        )}
       </View>
 
       <View style={styles.info}>
         <Text style={styles.infoText}>
-          Exibindo {clientesFiltrados.length} registros de clientes
+          Exibindo {clientesFiltrados?.length || 0} registros de clientes
         </Text>
       </View>
 
@@ -161,6 +177,15 @@ const styles = StyleSheet.create({
   },
   clientesContainer: {
     paddingVertical: 8,
+  },
+  emptyContainer: {
+    padding: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyText: {
+    fontSize: 14,
+    color: '#888',
   },
   info: {
     paddingHorizontal: 20,

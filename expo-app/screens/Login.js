@@ -1,7 +1,7 @@
 import { StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { useAuth } from '../src/hooks';
-import LoginHeader from './components/auth/LoginHeader';
-import LoginForm from './components/auth/LoginForm';
+import LoginHeader from '../components/auth/LoginHeader';
+import LoginForm from '../components/auth/LoginForm';
 
 export default function Login() {
   const { login, loading, error, clearError } = useAuth();

@@ -1,19 +1,29 @@
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 
 const getInitiais = (nome) => {
-  const palavras = nome.split(' ');
+  if (!nome || typeof nome !== 'string') return '?';
+  const palavras = nome.trim().split(/\s+/);
+  if (palavras.length === 0 || !palavras[0]) return '?';
   return (palavras[0][0] + (palavras[1] ? palavras[1][0] : '')).toUpperCase();
 };
 
 const getCorAvatar = (id) => {
   const cores = ['#2C3E7F', '#1976D2', '#F57C00', '#9C27B0', '#4CAF50'];
-  return cores[id % cores.length];
+  const numId = Number(id) || 0;
+  return cores[Math.abs(numId) % cores.length];
 };
 
 export default function ClienteCard({ cliente, onEdit }) {
-  const endereco = typeof cliente.address === 'string' 
-    ? JSON.parse(cliente.address) 
-    : cliente.address;
+  let endereco = null;
+  if (typeof cliente?.address === 'string') {
+    try {
+      endereco = JSON.parse(cliente.address);
+    } catch {
+      endereco = cliente.address;
+    }
+  } else {
+    endereco = cliente?.address;
+  }
 
   return (
     <View style={styles.card}>

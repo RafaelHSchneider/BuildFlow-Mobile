@@ -17,11 +17,19 @@ export default function Usuarios({ onMenuPress }) {
   const [usuarioSelecionado, setUsuarioSelecionado] = useState(null);
 
   // Usar hook useFetch para carregar usuários
-  const { data: usuariosData = [], loading, error, refetch } = useFetch(
+  const { data: rawData, loading, error, refetch } = useFetch(
     users.getAll,
     [],
-    true
+    true,
+    []
   );
+
+  const usuariosData = useMemo(() => {
+    if (Array.isArray(rawData)) return rawData;
+    if (Array.isArray(rawData?.data)) return rawData.data;
+    if (Array.isArray(rawData?.users)) return rawData.users;
+    return [];
+  }, [rawData]);
 
   // Filter usuários by search
   const usuariosFiltrados = useMemo(() => {
@@ -32,8 +40,8 @@ export default function Usuarios({ onMenuPress }) {
     const search = searchText.toLowerCase();
     return usuariosData.filter(
       (usuario) =>
-        usuario.name.toLowerCase().includes(search) ||
-        usuario.email.toLowerCase().includes(search)
+        usuario.name?.toLowerCase().includes(search) ||
+        usuario.email?.toLowerCase().includes(search)
     );
   }, [usuariosData, searchText]);
 
@@ -118,19 +126,27 @@ export default function Usuarios({ onMenuPress }) {
         )}
 
         <View style={styles.usuariosContainer}>
-          {usuariosFiltrados.map((usuario) => (
-            <UsuarioCard
-              key={usuario.id}
-              usuario={usuario}
-              onEdit={handleEditUsuario}
-              onDesativar={handleDesativarUsuario}
-            />
-          ))}
+          {usuariosFiltrados && usuariosFiltrados.length > 0 ? (
+            usuariosFiltrados.map((usuario) => (
+              <UsuarioCard
+                key={usuario.id}
+                usuario={usuario}
+                onEdit={handleEditUsuario}
+                onDesativar={handleDesativarUsuario}
+              />
+            ))
+          ) : (
+            !loading && (
+              <View style={styles.emptyContainer}>
+                <Text style={styles.emptyText}>Nenhum usuário encontrado</Text>
+              </View>
+            )
+          )}
         </View>
 
         <View style={styles.info}>
           <Text style={styles.infoText}>
-            Exibindo {usuariosFiltrados.length} registros de usuários
+            Exibindo {usuariosFiltrados?.length || 0} registros de usuários
           </Text>
         </View>
 
@@ -191,6 +207,15 @@ const styles = StyleSheet.create({
   },
   usuariosContainer: {
     paddingVertical: 8,
+  },
+  emptyContainer: {
+    padding: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyText: {
+    fontSize: 14,
+    color: '#888',
   },
   info: {
     paddingHorizontal: 20,

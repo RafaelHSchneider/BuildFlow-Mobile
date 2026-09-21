@@ -6,9 +6,9 @@ import { useState, useEffect, useCallback } from 'react';
  * @param {Array} dependencies - Dependências para reexecução
  * @param {Boolean} executeOnMount - Se deve executar ao montar
  */
-export const useFetch = (apiFunction, dependencies = [], executeOnMount = true) => {
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(false);
+export const useFetch = (apiFunction, dependencies = [], executeOnMount = true, initialData = null) => {
+  const [data, setData] = useState(initialData);
+  const [loading, setLoading] = useState(executeOnMount);
   const [error, setError] = useState(null);
 
   const execute = useCallback(async (...args) => {
@@ -29,12 +29,14 @@ export const useFetch = (apiFunction, dependencies = [], executeOnMount = true) 
 
   useEffect(() => {
     if (executeOnMount) {
-      execute();
+      execute().catch(() => {
+        // Erro capturado e armazenado no estado error
+      });
     }
   }, dependencies);
 
   const refetch = useCallback(() => {
-    return execute();
+    return execute().catch(() => {});
   }, [execute]);
 
   return { data, loading, error, refetch, execute };
