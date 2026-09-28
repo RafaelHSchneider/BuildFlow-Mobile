@@ -1,7 +1,15 @@
-import { useState, useMemo } from 'react';
-import { StyleSheet, ScrollView, View, Alert, Text, ActivityIndicator } from 'react-native';
-import { useFetch } from '../src/hooks';
-import { users } from '../src/services/api';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import {
+  StyleSheet,
+  ScrollView,
+  View,
+  Alert,
+  Text,
+  ActivityIndicator,
+  RefreshControl,
+} from 'react-native';
+import { userRepository } from '../src/database/repositories';
+import { useSync } from '../src/hooks';
 import UsuariosHeader from '../components/usuarios/UsuariosHeader';
 import UsuariosTitle from '../components/usuarios/UsuariosTitle';
 import SearchUsuarios from '../components/usuarios/SearchUsuarios';
@@ -12,24 +20,52 @@ import CadastroUsuarioModal from '../components/usuarios/CadastroUsuarioModal';
 
 export default function Usuarios({ onMenuPress }) {
   const [searchText, setSearchText] = useState('');
+  const [usuariosData, setUsuariosData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(null);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [cadastroModalVisible, setCadastroModalVisible] = useState(false);
   const [usuarioSelecionado, setUsuarioSelecionado] = useState(null);
 
-  // Usar hook useFetch para carregar usuários
-  const { data: rawData, loading, error, refetch } = useFetch(
-    users.getAll,
-    [],
-    true,
-    []
-  );
+  const { syncNow, isSyncing } = useSync();
 
-  const usuariosData = useMemo(() => {
-    if (Array.isArray(rawData)) return rawData;
-    if (Array.isArray(rawData?.data)) return rawData.data;
-    if (Array.isArray(rawData?.users)) return rawData.users;
-    return [];
-  }, [rawData]);
+  // Carrega usuários do banco local SQLite
+  const carregarUsuarios = useCallback(async () => {
+    try {
+      setError(null);
+      const data = await userRepository.getAll();
+      setUsuariosData(data || []);
+    } catch (err) {
+      console.error('[Usuarios] Erro ao carregar do SQLite:', err);
+      setError('Erro ao carregar usuários do banco local');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Carga inicial do SQLite
+  useEffect(() => {
+    carregarUsuarios();
+  }, [carregarUsuarios]);
+
+  // Recarrega do SQLite sempre que uma sincronização terminar
+  useEffect(() => {
+    if (!isSyncing) {
+      carregarUsuarios();
+    }
+  }, [isSyncing, carregarUsuarios]);
+
+  // Pull-to-refresh: sincroniza com o servidor e atualiza o SQLite
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await syncNow();
+      await carregarUsuarios();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   // Filter usuários by search
   const usuariosFiltrados = useMemo(() => {
@@ -56,11 +92,12 @@ export default function Usuarios({ onMenuPress }) {
 
   const handleSalvarEdicao = async (formData) => {
     try {
-      await users.update(usuarioSelecionado.id, formData);
-      refetch();
+      await userRepository.update(usuarioSelecionado.id, formData);
+      await carregarUsuarios();
       setEditModalVisible(false);
       setUsuarioSelecionado(null);
       Alert.alert('Sucesso', 'Usuário atualizado com sucesso');
+      syncNow(); // Dispara sync em background
     } catch (err) {
       Alert.alert('Erro', 'Falha ao atualizar usuário. Tente novamente.');
       console.error('Erro ao atualizar usuário:', err.message);
@@ -69,10 +106,11 @@ export default function Usuarios({ onMenuPress }) {
 
   const handleCadastrarUsuario = async (formData) => {
     try {
-      await users.create(formData);
-      refetch();
+      await userRepository.create(formData);
+      await carregarUsuarios();
       setCadastroModalVisible(false);
       Alert.alert('Sucesso', 'Usuário cadastrado com sucesso');
+      syncNow(); // Dispara sync em background
     } catch (err) {
       Alert.alert('Erro', 'Falha ao cadastrar usuário. Tente novamente.');
       console.error('Erro ao cadastrar usuário:', err.message);
@@ -82,22 +120,22 @@ export default function Usuarios({ onMenuPress }) {
   const handleDesativarUsuario = (usuario) => {
     Alert.alert(
       'Desativar',
-      `Tem certeza que deseja desativar ${usuario.name}?`,
+      `Tem certeza que deseja alternar o status de ${usuario.name}?`,
       [
         { text: 'Cancelar', onPress: () => {} },
         {
-          text: 'Desativar',
+          text: 'Confirmar',
           onPress: async () => {
             try {
-              await users.toggleActive(usuario.id);
-              refetch();
-              Alert.alert('Sucesso', `${usuario.name} foi desativado`);
+              await userRepository.toggleActive(usuario.id);
+              await carregarUsuarios();
+              Alert.alert('Sucesso', `Status de ${usuario.name} alterado`);
+              syncNow(); // Dispara sync em background
             } catch (err) {
-              Alert.alert('Erro', 'Falha ao desativar usuário. Tente novamente.');
-              console.error('Erro ao desativar usuário:', err.message);
+              Alert.alert('Erro', 'Falha ao alterar status. Tente novamente.');
+              console.error('Erro ao alterar status:', err.message);
             }
           },
-          style: 'destructive',
         },
       ]
     );
@@ -114,7 +152,18 @@ export default function Usuarios({ onMenuPress }) {
 
   return (
     <>
-      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={styles.container}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            colors={['#2C3E7F']}
+            tintColor="#2C3E7F"
+          />
+        }
+      >
         <UsuariosHeader onMenuPress={onMenuPress} />
         <UsuariosTitle />
         <SearchUsuarios onSearch={setSearchText} />

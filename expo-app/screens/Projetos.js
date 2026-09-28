@@ -1,6 +1,14 @@
-import { useState, useMemo } from 'react';
-import { StyleSheet, ScrollView, View } from 'react-native';
-import { PROJETOS_MOCK_DATA } from '../constants/mockData';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import {
+  StyleSheet,
+  ScrollView,
+  View,
+  Text,
+  ActivityIndicator,
+  RefreshControl,
+} from 'react-native';
+import { projectRepository } from '../src/database/repositories';
+import { useSync } from '../src/hooks';
 import ProjetosHeader from '../components/projetos/ProjetosHeader';
 import ProjetosTitle from '../components/projetos/ProjetosTitle';
 import SearchBar from '../components/projetos/SearchBar';
@@ -10,32 +18,74 @@ import ProjetoCard from '../components/projetos/ProjetoCard';
 export default function Projetos({ onMenuPress, onProjetoPress }) {
   const [searchText, setSearchText] = useState('');
   const [activeFilter, setActiveFilter] = useState('todos');
-  const [data] = useState(PROJETOS_MOCK_DATA);
+  const [projetosData, setProjetosData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const { syncNow, isSyncing } = useSync();
+
+  // Carrega projetos do SQLite local
+  const carregarProjetos = useCallback(async () => {
+    try {
+      const data = await projectRepository.getAll();
+      setProjetosData(data || []);
+    } catch (err) {
+      console.error('[Projetos] Erro ao carregar do SQLite:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    carregarProjetos();
+  }, [carregarProjetos]);
+
+  useEffect(() => {
+    if (!isSyncing) {
+      carregarProjetos();
+    }
+  }, [isSyncing, carregarProjetos]);
+
+  // Pull-to-refresh
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await syncNow();
+      await carregarProjetos();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   // Filter and search projetos
   const filteredProjetos = useMemo(() => {
-    let filtered = data.projetos;
+    let filtered = projetosData;
 
     // Apply status filter
     if (activeFilter !== 'todos') {
-      filtered = filtered.filter((p) => p.status === activeFilter);
+      const statusMap = {
+        em_andamento: ['IN_PROGRESS', 'em_andamento'],
+        pendente: ['PENDING', 'pendente'],
+        concluido: ['COMPLETED', 'concluido'],
+      };
+      const allowed = statusMap[activeFilter] || [activeFilter];
+      filtered = filtered.filter((p) => allowed.includes(p.status));
     }
 
     // Apply search filter
     if (searchText.trim()) {
       const search = searchText.toLowerCase();
-      filtered = filtered.filter(
-        (p) =>
-          p.nome.toLowerCase().includes(search) ||
-          p.construtora.toLowerCase().includes(search)
-      );
+      filtered = filtered.filter((p) => {
+        const nome = (p.nome || p.name || '').toLowerCase();
+        const cliente = (p.construtora || p.customer?.name || '').toLowerCase();
+        return nome.includes(search) || cliente.includes(search);
+      });
     }
 
     return filtered;
-  }, [data.projetos, activeFilter, searchText]);
+  }, [projetosData, activeFilter, searchText]);
 
   const handleNovoProjetoPress = () => {
-    // TODO: Navigate to novo projeto screen
     console.log('Novo projeto pressionado');
   };
 
@@ -43,21 +93,47 @@ export default function Projetos({ onMenuPress, onProjetoPress }) {
     onProjetoPress(projeto);
   };
 
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#2C3E7F" />
+        <Text style={styles.loadingText}>Carregando obras...</Text>
+      </View>
+    );
+  }
+
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      style={styles.container}
+      showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={handleRefresh}
+          colors={['#2C3E7F']}
+          tintColor="#2C3E7F"
+        />
+      }
+    >
       <ProjetosHeader onMenuPress={onMenuPress} />
       <ProjetosTitle onNovoProjetoPress={handleNovoProjetoPress} />
       <SearchBar onSearch={setSearchText} />
       <FilterTabs activeFilter={activeFilter} onFilterChange={setActiveFilter} />
 
       <View style={styles.projetosContainer}>
-        {filteredProjetos.map((projeto) => (
-          <ProjetoCard
-            key={projeto.id}
-            projeto={projeto}
-            onPress={() => handleProjetoPress(projeto)}
-          />
-        ))}
+        {filteredProjetos && filteredProjetos.length > 0 ? (
+          filteredProjetos.map((projeto) => (
+            <ProjetoCard
+              key={projeto.id}
+              projeto={projeto}
+              onPress={() => handleProjetoPress(projeto)}
+            />
+          ))
+        ) : (
+          <View style={styles.emptyContainer}>
+            <Text style={styles.emptyText}>Nenhuma obra encontrada</Text>
+          </View>
+        )}
       </View>
 
       <View style={{ height: 20 }} />
@@ -72,5 +148,25 @@ const styles = StyleSheet.create({
   },
   projetosContainer: {
     paddingVertical: 8,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#F5F7FA',
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: '#666',
+  },
+  emptyContainer: {
+    padding: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyText: {
+    fontSize: 14,
+    color: '#888',
   },
 });

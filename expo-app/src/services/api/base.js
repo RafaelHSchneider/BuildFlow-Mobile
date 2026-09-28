@@ -43,7 +43,13 @@ export const apiCall = async (endpoint, options = {}) => {
 
     if (!response.ok) {
       console.error(`[API Error] ${response.status}:`, responseData);
-      throw new Error(`HTTP error! status: ${response.status}`);
+      const serverMessage = Array.isArray(responseData?.message)
+        ? responseData.message.join('; ')
+        : responseData?.message || `HTTP error! status: ${response.status}`;
+      const error = new Error(serverMessage);
+      error.status = response.status;
+      error.data = responseData;
+      throw error;
     }
 
     return responseData;

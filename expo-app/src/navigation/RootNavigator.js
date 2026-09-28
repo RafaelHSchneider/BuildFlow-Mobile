@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useAuth } from '../hooks';
+import { useState, useEffect } from 'react';
+import { useAuth, useSync } from '../hooks';
 import Login from '../../screens/Login';
 import Dashboard from '../../screens/Dashboard';
 import Projetos from '../../screens/Projetos';
@@ -7,11 +7,20 @@ import ProjetoDetalhe from '../../screens/ProjetoDetalhe';
 import Clientes from '../../screens/Clientes';
 import Usuarios from '../../screens/Usuarios';
 import Sidebar from '../../components/Sidebar';
+import SyncStatusBar from '../../components/SyncStatusBar';
 
 export default function RootNavigator() {
   const { isLoggedIn, logout } = useAuth();
+  const { syncNow } = useSync();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentRoute, setCurrentRoute] = useState('Dashboard');
+
+  // Dispara sincronização inicial ao realizar login
+  useEffect(() => {
+    if (isLoggedIn) {
+      syncNow();
+    }
+  }, [isLoggedIn, syncNow]);
 
   if (!isLoggedIn) {
     return <Login />;
@@ -71,6 +80,7 @@ export default function RootNavigator() {
 
   return (
     <>
+      <SyncStatusBar />
       {renderScreen()}
       <Sidebar
         isOpen={sidebarOpen}

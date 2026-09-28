@@ -3,24 +3,31 @@ import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 
 export default function ProjetoCard({ projeto, onPress }) {
   const getStatusColor = (status) => {
-    switch (status) {
+    const s = String(status || '').toLowerCase();
+    switch (s) {
+      case 'in_progress':
       case 'em_andamento':
         return { bg: '#E3F2FD', color: '#1976D2', label: '● Em andamento' };
+      case 'pending':
       case 'pendente':
         return { bg: '#FFF3E0', color: '#F57C00', label: '● Pendência' };
+      case 'completed':
       case 'concluido':
         return { bg: '#E8F5E9', color: '#388E3C', label: '● Concluído' };
       default:
-        return { bg: '#E0E0E0', color: '#666', label: status };
+        return { bg: '#E0E0E0', color: '#666', label: status || 'Pendente' };
     }
   };
 
   const statusInfo = getStatusColor(projeto.status);
+  const nome = projeto.nome || projeto.name;
+  const construtora = projeto.construtora || projeto.customer?.name || 'Cliente não atribuído';
+  const engenheiro = projeto.engenheiro || projeto.user?.name || 'Engenheiro não atribuído';
 
   return (
     <TouchableOpacity style={styles.card} onPress={onPress}>
       <View style={styles.header}>
-        <Text style={styles.projetoNome}>{projeto.nome}</Text>
+        <Text style={styles.projetoNome}>{nome}</Text>
         <View style={[styles.statusBadge, { backgroundColor: statusInfo.bg }]}>
           <Text style={[styles.statusText, { color: statusInfo.color }]}>
             {statusInfo.label}
@@ -31,11 +38,11 @@ export default function ProjetoCard({ projeto, onPress }) {
       <View style={styles.info}>
         <View style={styles.infoRow}>
           <Text style={styles.infoIcon}>📋</Text>
-          <Text style={styles.infoText}>{projeto.construtora}</Text>
+          <Text style={styles.infoText}>{construtora}</Text>
         </View>
         <View style={styles.infoRow}>
           <Text style={styles.infoIcon}>👤</Text>
-          <Text style={styles.infoText}>{projeto.engenheiro}</Text>
+          <Text style={styles.infoText}>{engenheiro}</Text>
         </View>
       </View>
     </TouchableOpacity>

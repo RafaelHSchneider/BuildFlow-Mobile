@@ -1,7 +1,15 @@
-import { useState, useMemo } from 'react';
-import { StyleSheet, ScrollView, View, Alert, Text, ActivityIndicator } from 'react-native';
-import { useFetch } from '../src/hooks';
-import { customers } from '../src/services/api';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import {
+  StyleSheet,
+  ScrollView,
+  View,
+  Alert,
+  Text,
+  ActivityIndicator,
+  RefreshControl,
+} from 'react-native';
+import { customerRepository } from '../src/database/repositories';
+import { useSync } from '../src/hooks';
 import ClientesHeader from '../components/clientes/ClientesHeader';
 import ClientesTitle from '../components/clientes/ClientesTitle';
 import SearchClientes from '../components/clientes/SearchClientes';
@@ -12,24 +20,52 @@ import CadastroClienteModal from '../components/clientes/CadastroClienteModal';
 
 export default function Clientes({ onMenuPress }) {
   const [searchText, setSearchText] = useState('');
+  const [clientesData, setClientesData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(null);
   const [editarModalVisible, setEditarModalVisible] = useState(false);
   const [cadastroModalVisible, setCadastroModalVisible] = useState(false);
   const [clienteSelecionado, setClienteSelecionado] = useState(null);
 
-  // Usar hook useFetch para carregar clientes
-  const { data: rawData, loading, error, refetch } = useFetch(
-    customers.getAll,
-    [],
-    true,
-    []
-  );
+  const { syncNow, isSyncing } = useSync();
 
-  const clientesData = useMemo(() => {
-    if (Array.isArray(rawData)) return rawData;
-    if (Array.isArray(rawData?.data)) return rawData.data;
-    if (Array.isArray(rawData?.customers)) return rawData.customers;
-    return [];
-  }, [rawData]);
+  // Carrega clientes do SQLite local
+  const carregarClientes = useCallback(async () => {
+    try {
+      setError(null);
+      const data = await customerRepository.getAll();
+      setClientesData(data || []);
+    } catch (err) {
+      console.error('[Clientes] Erro ao carregar do SQLite:', err);
+      setError('Erro ao carregar clientes do banco local');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Carga inicial do SQLite
+  useEffect(() => {
+    carregarClientes();
+  }, [carregarClientes]);
+
+  // Recarrega sempre que o sync terminar
+  useEffect(() => {
+    if (!isSyncing) {
+      carregarClientes();
+    }
+  }, [isSyncing, carregarClientes]);
+
+  // Pull-to-refresh
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await syncNow();
+      await carregarClientes();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   // Filter clientes by search
   const clientesFiltrados = useMemo(() => {
@@ -57,10 +93,11 @@ export default function Clientes({ onMenuPress }) {
 
   const handleSaveEdicao = async (formData) => {
     try {
-      await customers.update(clienteSelecionado.id, formData);
-      refetch();
+      await customerRepository.update(clienteSelecionado.id, formData);
+      await carregarClientes();
       setEditarModalVisible(false);
       Alert.alert('Sucesso', `Cliente ${formData.name} atualizado com sucesso!`);
+      syncNow(); // Sincroniza em background
     } catch (err) {
       Alert.alert('Erro', 'Falha ao atualizar cliente. Tente novamente.');
       console.error('Erro ao atualizar cliente:', err.message);
@@ -69,10 +106,11 @@ export default function Clientes({ onMenuPress }) {
 
   const handleSaveCadastro = async (formData) => {
     try {
-      await customers.create(formData);
-      refetch();
+      await customerRepository.create(formData);
+      await carregarClientes();
       setCadastroModalVisible(false);
       Alert.alert('Sucesso', `Cliente ${formData.name} cadastrado com sucesso!`);
+      syncNow(); // Sincroniza em background
     } catch (err) {
       Alert.alert('Erro', 'Falha ao cadastrar cliente. Tente novamente.');
       console.error('Erro ao cadastrar cliente:', err.message);
@@ -89,7 +127,18 @@ export default function Clientes({ onMenuPress }) {
   }
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView
+      style={styles.container}
+      showsVerticalScrollIndicator={false}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={handleRefresh}
+          colors={['#2C3E7F']}
+          tintColor="#2C3E7F"
+        />
+      }
+    >
       <ClientesHeader onMenuPress={onMenuPress} />
       <ClientesTitle />
       <SearchClientes onSearch={setSearchText} />
