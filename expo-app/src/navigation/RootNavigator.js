@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { useAuth, useSync } from '../hooks';
 import Login from '../../screens/Login';
 import Dashboard from '../../screens/Dashboard';
@@ -10,7 +11,7 @@ import Sidebar from '../../components/Sidebar';
 import SyncStatusBar from '../../components/SyncStatusBar';
 
 export default function RootNavigator() {
-  const { isLoggedIn, logout } = useAuth();
+  const { isLoggedIn, isInitializing, logout } = useAuth();
   const { syncNow } = useSync();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentRoute, setCurrentRoute] = useState('Dashboard');
@@ -22,6 +23,14 @@ export default function RootNavigator() {
     }
   }, [isLoggedIn, syncNow]);
 
+  if (isInitializing) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#2C3E7F" />
+      </View>
+    );
+  }
+
   if (!isLoggedIn) {
     return <Login />;
   }
@@ -32,6 +41,7 @@ export default function RootNavigator() {
   };
 
   const handleLogout = () => {
+    setSidebarOpen(false);
     logout();
     setCurrentRoute('Dashboard');
   };
@@ -92,3 +102,12 @@ export default function RootNavigator() {
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: '#F5F7FA',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+});

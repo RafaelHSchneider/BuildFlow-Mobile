@@ -16,7 +16,7 @@ const MenuItems = [
   { id: 'projetos', label: 'Projetos', icon: '📁', route: 'Projetos' },
 ];
 
-export default function Sidebar({ isOpen, onClose, onNavigate, currentRoute }) {
+export default function Sidebar({ isOpen, onClose, onNavigate, currentRoute, onLogout }) {
   return (
     <Modal
       visible={isOpen}
@@ -72,7 +72,15 @@ export default function Sidebar({ isOpen, onClose, onNavigate, currentRoute }) {
           </View>
 
           {/* Logout */}
-          <TouchableOpacity style={styles.logoutButton}>
+          <TouchableOpacity
+            style={styles.logoutButton}
+            onPress={() => {
+              if (onLogout) {
+                onLogout();
+              }
+              onClose();
+            }}
+          >
             <Text style={styles.logoutIcon}>🚪</Text>
             <Text style={styles.logoutText}>Sair</Text>
           </TouchableOpacity>

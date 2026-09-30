@@ -2,6 +2,7 @@
 const API_BASE_URL = 'http://192.168.3.10:3000';
 
 let authToken = null;
+let unauthorizedHandler = null;
 
 export const setAuthToken = (token) => {
   authToken = token;
@@ -13,6 +14,10 @@ export const clearAuthToken = () => {
 
 export const getAuthToken = () => {
   return authToken;
+};
+
+export const setOnUnauthorized = (handler) => {
+  unauthorizedHandler = handler;
 };
 
 export const apiCall = async (endpoint, options = {}) => {
@@ -43,6 +48,9 @@ export const apiCall = async (endpoint, options = {}) => {
 
     if (!response.ok) {
       console.error(`[API Error] ${response.status}:`, responseData);
+      if (response.status === 401 && typeof unauthorizedHandler === 'function') {
+        unauthorizedHandler(responseData);
+      }
       const serverMessage = Array.isArray(responseData?.message)
         ? responseData.message.join('; ')
         : responseData?.message || `HTTP error! status: ${response.status}`;
