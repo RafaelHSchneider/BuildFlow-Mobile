@@ -36,7 +36,7 @@ export const useFetch = (apiFunction, dependencies = [], executeOnMount = true, 
   }, dependencies);
 
   const refetch = useCallback(() => {
-    return execute().catch(() => {});
+    return execute().catch(() => { });
   }, [execute]);
 
   return { data, loading, error, refetch, execute };
