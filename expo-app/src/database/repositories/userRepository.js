@@ -255,4 +255,47 @@ export const userRepository = {
       [serverId, Date.now(), localId]
     );
   },
+
+  /**
+   * Remove do SQLite usuários que foram excluídos no servidor
+   */
+  async pruneDeleted(serverIds) {
+    const db = await getDatabase();
+    const serverIdSet = new Set(serverIds.map(Number));
+
+    const localRows = await db.getAllAsync(
+      `SELECT id FROM users WHERE _sync_status = 'synced' AND id > 0`
+    );
+
+    const idsToDelete = localRows
+      .map((r) => r.id)
+      .filter((id) => !serverIdSet.has(Number(id)));
+
+    if (idsToDelete.length > 0) {
+      await withTransaction(async () => {
+        for (const id of idsToDelete) {
+          await db.runAsync(`DELETE FROM users WHERE id = ?`, [id]);
+        }
+      });
+      console.log(`[userRepository] ${idsToDelete.length} usuário(s) obsoleto(s) removido(s) do SQLite.`);
+    }
+
+    // Limpa registros pendentes de exclusão que já saíram da fila de sincronização
+    await db.runAsync(`
+      DELETE FROM users 
+      WHERE _sync_status = 'pending_delete'
+        AND _local_id NOT IN (SELECT local_id FROM sync_queue)
+    `);
+  },
+
+  /**
+   * Remove fisicamente o usuário do SQLite após confirmação de exclusão
+   */
+  async hardDelete(id, localId) {
+    const db = await getDatabase();
+    await db.runAsync(
+      `DELETE FROM users WHERE id = ? OR _local_id = ?`,
+      [id, localId]
+    );
+  },
 };

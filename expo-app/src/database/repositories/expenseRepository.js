@@ -16,8 +16,8 @@ export const expenseRepository = {
     return await db.getAllAsync(`
       SELECT e.*, t.name as task_name, p.name as phase_name
       FROM expenses e
-      JOIN tasks t ON e.task_id = t.id
-      JOIN phases p ON t.phase_id = p.id
+      JOIN tasks t ON e.task_id = t.id AND t._sync_status != 'pending_delete'
+      JOIN phases p ON t.phase_id = p.id AND p._sync_status != 'pending_delete'
       WHERE p.project_id = ? AND e._sync_status != 'pending_delete'
       ORDER BY e.expense_date DESC
     `, [projectId]);
@@ -143,5 +143,45 @@ export const expenseRepository = {
       `UPDATE expenses SET id = ?, _sync_status = 'synced', _synced_at = ? WHERE _local_id = ?`,
       [serverId, Date.now(), localId]
     );
+  },
+
+  /**
+   * Remove do SQLite despesas que foram excluídas no servidor
+   */
+  async pruneDeleted(serverIds) {
+    const db = await getDatabase();
+    const serverIdSet = new Set(serverIds.map(Number));
+
+    const localRows = await db.getAllAsync(
+      `SELECT id FROM expenses WHERE _sync_status = 'synced' AND id > 0`
+    );
+
+    const idsToDelete = localRows
+      .map((r) => r.id)
+      .filter((id) => !serverIdSet.has(Number(id)));
+
+    if (idsToDelete.length > 0) {
+      await withTransaction(async () => {
+        for (const id of idsToDelete) {
+          await db.runAsync(`DELETE FROM expenses WHERE id = ?`, [id]);
+        }
+      });
+      console.log(`[expenseRepository] ${idsToDelete.length} despesa(s) obsoleta(s) removida(s) do SQLite.`);
+    }
+
+    // Limpa registros pendentes de exclusão que já saíram da fila de sincronização
+    await db.runAsync(`
+      DELETE FROM expenses 
+      WHERE _sync_status = 'pending_delete'
+        AND _local_id NOT IN (SELECT local_id FROM sync_queue)
+    `);
+  },
+
+  /**
+   * Remove fisicamente a despesa do SQLite após confirmação de exclusão
+   */
+  async hardDelete(id, localId) {
+    const db = await getDatabase();
+    await db.runAsync(`DELETE FROM expenses WHERE id = ? OR _local_id = ?`, [id, localId]);
   },
 };

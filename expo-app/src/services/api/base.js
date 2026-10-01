@@ -1,5 +1,5 @@
 // Configuração da API
-const API_BASE_URL = 'http://192.168.3.10:3000';
+const API_BASE_URL = 'https://backend-buildflow.onrender.com';
 
 let authToken = null;
 let unauthorizedHandler = null;
@@ -22,7 +22,7 @@ export const setOnUnauthorized = (handler) => {
 
 export const apiCall = async (endpoint, options = {}) => {
   const url = `${API_BASE_URL}${endpoint}`;
-  
+
   try {
     const headers = {
       'Content-Type': 'application/json',

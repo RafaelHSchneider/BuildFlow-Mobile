@@ -1,5 +1,11 @@
 // Configuração da API
-const API_BASE_URL = 'http://192.168.3.10:3000';
+import axios from 'axios';
+
+export const API_BASE_URL = axios.create({
+  // Use a URL com HTTPS fornecida pelo Render (sem barra no final)
+  baseURL: 'https://backend-buildflow.onrender.com',
+  timeout: 60000, // 60 segundos (importante para o cold start do Render!)
+});
 
 let authToken = null;
 
@@ -13,7 +19,7 @@ export const clearAuthToken = () => {
 
 export const apiCall = async (endpoint, options = {}) => {
   const url = `${API_BASE_URL}${endpoint}`;
-  
+
   try {
     const headers = {
       'Content-Type': 'application/json',
@@ -53,16 +59,16 @@ export const apiCall = async (endpoint, options = {}) => {
 export const api = {
   // GET
   get: (endpoint) => apiCall(endpoint, { method: 'GET' }),
-  
+
   // POST
   post: (endpoint, body) => apiCall(endpoint, { method: 'POST', body }),
-  
+
   // PUT
   put: (endpoint, body) => apiCall(endpoint, { method: 'PUT', body }),
 
   // PATCH
   patch: (endpoint, body) => apiCall(endpoint, { method: 'PATCH', body }),
-  
+
   // DELETE
   delete: (endpoint) => apiCall(endpoint, { method: 'DELETE' }),
 };

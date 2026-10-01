@@ -16,8 +16,8 @@ export const projectRepository = {
         u.name as user_name,
         u.email as user_email
       FROM projects p
-      LEFT JOIN customers c ON p.customer_id = c.id
-      LEFT JOIN users u ON p.user_id = u.id
+      LEFT JOIN customers c ON p.customer_id = c.id AND c._sync_status != 'pending_delete'
+      LEFT JOIN users u ON p.user_id = u.id AND u._sync_status != 'pending_delete'
       WHERE p._sync_status != 'pending_delete'
       ORDER BY p.start_date DESC
     `);
@@ -41,8 +41,8 @@ export const projectRepository = {
     const project = await db.getFirstAsync(
       `SELECT p.*, c.name as customer_name, u.name as user_name 
        FROM projects p 
-       LEFT JOIN customers c ON p.customer_id = c.id
-       LEFT JOIN users u ON p.user_id = u.id
+       LEFT JOIN customers c ON p.customer_id = c.id AND c._sync_status != 'pending_delete'
+       LEFT JOIN users u ON p.user_id = u.id AND u._sync_status != 'pending_delete'
        WHERE p.id = ? AND p._sync_status != 'pending_delete'`,
       [id]
     );
@@ -268,6 +268,80 @@ export const projectRepository = {
         );
         await syncQueueRepository.updateReferencedId('project_id', oldTempId, serverId);
       }
+    });
+  },
+
+  /**
+   * Remove do SQLite projetos que foram excluídos no servidor, limpando dados dependentes
+   */
+  async pruneDeleted(serverIds) {
+    const db = await getDatabase();
+    const serverIdSet = new Set(serverIds.map(Number));
+
+    const localRows = await db.getAllAsync(
+      `SELECT id FROM projects WHERE _sync_status = 'synced' AND id > 0`
+    );
+
+    const idsToDelete = localRows
+      .map((r) => r.id)
+      .filter((id) => !serverIdSet.has(Number(id)));
+
+    if (idsToDelete.length > 0) {
+      await withTransaction(async () => {
+        for (const id of idsToDelete) {
+          await db.runAsync(`
+            DELETE FROM expenses WHERE task_id IN (
+              SELECT t.id FROM tasks t 
+              JOIN phases ph ON t.phase_id = ph.id 
+              WHERE ph.project_id = ?
+            )
+          `, [id]);
+          await db.runAsync(`
+            DELETE FROM tasks WHERE phase_id IN (
+              SELECT id FROM phases WHERE project_id = ?
+            )
+          `, [id]);
+          await db.runAsync(`DELETE FROM phases WHERE project_id = ?`, [id]);
+          await db.runAsync(`DELETE FROM projects WHERE id = ?`, [id]);
+        }
+      });
+      console.log(`[projectRepository] ${idsToDelete.length} projeto(s) obsoleto(s) e dependências removidos do SQLite.`);
+    }
+
+    // Limpa registros pendentes de exclusão que já saíram da fila de sincronização
+    await db.runAsync(`
+      DELETE FROM projects 
+      WHERE _sync_status = 'pending_delete'
+        AND _local_id NOT IN (SELECT local_id FROM sync_queue)
+    `);
+  },
+
+  /**
+   * Remove fisicamente o projeto e dependências do SQLite após confirmação de exclusão
+   */
+  async hardDelete(id, localId) {
+    const db = await getDatabase();
+    await withTransaction(async () => {
+      const proj = await db.getFirstAsync(
+        `SELECT id FROM projects WHERE id = ? OR _local_id = ?`,
+        [id, localId]
+      );
+      if (proj?.id) {
+        await db.runAsync(`
+          DELETE FROM expenses WHERE task_id IN (
+            SELECT t.id FROM tasks t 
+            JOIN phases ph ON t.phase_id = ph.id 
+            WHERE ph.project_id = ?
+          )
+        `, [proj.id]);
+        await db.runAsync(`
+          DELETE FROM tasks WHERE phase_id IN (
+            SELECT id FROM phases WHERE project_id = ?
+          )
+        `, [proj.id]);
+        await db.runAsync(`DELETE FROM phases WHERE project_id = ?`, [proj.id]);
+      }
+      await db.runAsync(`DELETE FROM projects WHERE id = ? OR _local_id = ?`, [id, localId]);
     });
   },
 };

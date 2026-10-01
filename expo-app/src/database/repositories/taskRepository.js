@@ -16,7 +16,7 @@ export const taskRepository = {
     return await db.getAllAsync(`
       SELECT t.*, p.name as phase_name 
       FROM tasks t
-      JOIN phases p ON t.phase_id = p.id
+      JOIN phases p ON t.phase_id = p.id AND p._sync_status != 'pending_delete'
       WHERE p.project_id = ? AND t._sync_status != 'pending_delete'
       ORDER BY t.id ASC
     `, [projectId]);
@@ -145,6 +145,56 @@ export const taskRepository = {
         await db.runAsync(`UPDATE expenses SET task_id = ? WHERE task_id = ?`, [serverId, oldTempId]);
         await syncQueueRepository.updateReferencedId('task_id', oldTempId, serverId);
       }
+    });
+  },
+
+  /**
+   * Remove do SQLite tarefas excluídas no servidor, limpando despesas dependentes
+   */
+  async pruneDeleted(serverIds) {
+    const db = await getDatabase();
+    const serverIdSet = new Set(serverIds.map(Number));
+
+    const localRows = await db.getAllAsync(
+      `SELECT id FROM tasks WHERE _sync_status = 'synced' AND id > 0`
+    );
+
+    const idsToDelete = localRows
+      .map((r) => r.id)
+      .filter((id) => !serverIdSet.has(Number(id)));
+
+    if (idsToDelete.length > 0) {
+      await withTransaction(async () => {
+        for (const id of idsToDelete) {
+          await db.runAsync(`DELETE FROM expenses WHERE task_id = ?`, [id]);
+          await db.runAsync(`DELETE FROM tasks WHERE id = ?`, [id]);
+        }
+      });
+      console.log(`[taskRepository] ${idsToDelete.length} tarefa(s) obsoleta(s) e despesas removidas do SQLite.`);
+    }
+
+    // Limpa registros pendentes de exclusão que já saíram da fila de sincronização
+    await db.runAsync(`
+      DELETE FROM tasks 
+      WHERE _sync_status = 'pending_delete'
+        AND _local_id NOT IN (SELECT local_id FROM sync_queue)
+    `);
+  },
+
+  /**
+   * Remove fisicamente a tarefa e despesas do SQLite após confirmação de exclusão
+   */
+  async hardDelete(id, localId) {
+    const db = await getDatabase();
+    await withTransaction(async () => {
+      const task = await db.getFirstAsync(
+        `SELECT id FROM tasks WHERE id = ? OR _local_id = ?`,
+        [id, localId]
+      );
+      if (task?.id) {
+        await db.runAsync(`DELETE FROM expenses WHERE task_id = ?`, [task.id]);
+      }
+      await db.runAsync(`DELETE FROM tasks WHERE id = ? OR _local_id = ?`, [id, localId]);
     });
   },
 };

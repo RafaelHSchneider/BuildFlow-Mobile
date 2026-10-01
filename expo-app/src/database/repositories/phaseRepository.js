@@ -139,4 +139,64 @@ export const phaseRepository = {
       }
     });
   },
+
+  /**
+   * Remove do SQLite etapas excluídas no servidor, limpando tarefas e despesas dependentes
+   */
+  async pruneDeleted(serverIds) {
+    const db = await getDatabase();
+    const serverIdSet = new Set(serverIds.map(Number));
+
+    const localRows = await db.getAllAsync(
+      `SELECT id FROM phases WHERE _sync_status = 'synced' AND id > 0`
+    );
+
+    const idsToDelete = localRows
+      .map((r) => r.id)
+      .filter((id) => !serverIdSet.has(Number(id)));
+
+    if (idsToDelete.length > 0) {
+      await withTransaction(async () => {
+        for (const id of idsToDelete) {
+          await db.runAsync(`
+            DELETE FROM expenses WHERE task_id IN (
+              SELECT id FROM tasks WHERE phase_id = ?
+            )
+          `, [id]);
+          await db.runAsync(`DELETE FROM tasks WHERE phase_id = ?`, [id]);
+          await db.runAsync(`DELETE FROM phases WHERE id = ?`, [id]);
+        }
+      });
+      console.log(`[phaseRepository] ${idsToDelete.length} etapa(s) obsoleta(s) e dependências removidas do SQLite.`);
+    }
+
+    // Limpa registros pendentes de exclusão que já saíram da fila de sincronização
+    await db.runAsync(`
+      DELETE FROM phases 
+      WHERE _sync_status = 'pending_delete'
+        AND _local_id NOT IN (SELECT local_id FROM sync_queue)
+    `);
+  },
+
+  /**
+   * Remove fisicamente a etapa e dependências do SQLite após confirmação de exclusão
+   */
+  async hardDelete(id, localId) {
+    const db = await getDatabase();
+    await withTransaction(async () => {
+      const phase = await db.getFirstAsync(
+        `SELECT id FROM phases WHERE id = ? OR _local_id = ?`,
+        [id, localId]
+      );
+      if (phase?.id) {
+        await db.runAsync(`
+          DELETE FROM expenses WHERE task_id IN (
+            SELECT id FROM tasks WHERE phase_id = ?
+          )
+        `, [phase.id]);
+        await db.runAsync(`DELETE FROM tasks WHERE phase_id = ?`, [phase.id]);
+      }
+      await db.runAsync(`DELETE FROM phases WHERE id = ? OR _local_id = ?`, [id, localId]);
+    });
+  },
 };

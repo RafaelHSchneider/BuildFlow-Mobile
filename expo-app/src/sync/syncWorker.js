@@ -172,13 +172,23 @@ export const syncWorker = {
       }
     } else if (action === 'UPDATE') {
       const cleanData = sanitizeCustomer(payload);
-      await api.customers.update(serverId, cleanData);
+      try {
+        await api.customers.update(serverId, cleanData);
+      } catch (e) {
+        if (e.message?.includes('404') || e.status === 404) {
+          console.warn(`[SyncWorker] Cliente #${serverId} não existe no servidor. Excluindo do SQLite.`);
+          await customerRepository.hardDelete(serverId, localId);
+          return;
+        }
+        throw e;
+      }
     } else if (action === 'DELETE') {
       try {
         await api.customers.delete(serverId);
       } catch (e) {
-        if (!e.message?.includes('404')) throw e;
+        if (!e.message?.includes('404') && e.status !== 404) throw e;
       }
+      await customerRepository.hardDelete(serverId, localId);
     }
   },
 
@@ -191,15 +201,33 @@ export const syncWorker = {
       }
     } else if (action === 'UPDATE') {
       const cleanData = sanitizeUser(payload, true);
-      await api.users.update(serverId, cleanData);
+      try {
+        await api.users.update(serverId, cleanData);
+      } catch (e) {
+        if (e.message?.includes('404') || e.status === 404) {
+          console.warn(`[SyncWorker] Usuário #${serverId} não existe no servidor. Excluindo do SQLite.`);
+          await userRepository.hardDelete(serverId, localId);
+          return;
+        }
+        throw e;
+      }
     } else if (action === 'TOGGLE_ACTIVE') {
-      await api.users.toggleActive(serverId);
+      try {
+        await api.users.toggleActive(serverId);
+      } catch (e) {
+        if (e.message?.includes('404') || e.status === 404) {
+          await userRepository.hardDelete(serverId, localId);
+          return;
+        }
+        throw e;
+      }
     } else if (action === 'DELETE') {
       try {
         await api.users.delete(serverId);
       } catch (e) {
-        if (!e.message?.includes('404')) throw e;
+        if (!e.message?.includes('404') && e.status !== 404) throw e;
       }
+      await userRepository.hardDelete(serverId, localId);
     }
   },
 
@@ -212,13 +240,23 @@ export const syncWorker = {
       }
     } else if (action === 'UPDATE') {
       const cleanData = sanitizeProject(payload);
-      await api.projects.update(serverId, cleanData);
+      try {
+        await api.projects.update(serverId, cleanData);
+      } catch (e) {
+        if (e.message?.includes('404') || e.status === 404) {
+          console.warn(`[SyncWorker] Projeto #${serverId} não existe no servidor. Excluindo do SQLite.`);
+          await projectRepository.hardDelete(serverId, localId);
+          return;
+        }
+        throw e;
+      }
     } else if (action === 'DELETE') {
       try {
         await api.projects.delete(serverId);
       } catch (e) {
-        if (!e.message?.includes('404')) throw e;
+        if (!e.message?.includes('404') && e.status !== 404) throw e;
       }
+      await projectRepository.hardDelete(serverId, localId);
     }
   },
 
@@ -231,13 +269,23 @@ export const syncWorker = {
       }
     } else if (action === 'UPDATE') {
       const cleanData = sanitizePhase(payload);
-      await api.phases.update(serverId, cleanData);
+      try {
+        await api.phases.update(serverId, cleanData);
+      } catch (e) {
+        if (e.message?.includes('404') || e.status === 404) {
+          console.warn(`[SyncWorker] Etapa #${serverId} não existe no servidor. Excluindo do SQLite.`);
+          await phaseRepository.hardDelete(serverId, localId);
+          return;
+        }
+        throw e;
+      }
     } else if (action === 'DELETE') {
       try {
         await api.phases.delete(serverId);
       } catch (e) {
-        if (!e.message?.includes('404')) throw e;
+        if (!e.message?.includes('404') && e.status !== 404) throw e;
       }
+      await phaseRepository.hardDelete(serverId, localId);
     }
   },
 
@@ -250,13 +298,23 @@ export const syncWorker = {
       }
     } else if (action === 'UPDATE') {
       const cleanData = sanitizeTask(payload);
-      await api.tasks.update(serverId, cleanData);
+      try {
+        await api.tasks.update(serverId, cleanData);
+      } catch (e) {
+        if (e.message?.includes('404') || e.status === 404) {
+          console.warn(`[SyncWorker] Tarefa #${serverId} não existe no servidor. Excluindo do SQLite.`);
+          await taskRepository.hardDelete(serverId, localId);
+          return;
+        }
+        throw e;
+      }
     } else if (action === 'DELETE') {
       try {
         await api.tasks.delete(serverId);
       } catch (e) {
-        if (!e.message?.includes('404')) throw e;
+        if (!e.message?.includes('404') && e.status !== 404) throw e;
       }
+      await taskRepository.hardDelete(serverId, localId);
     }
   },
 
@@ -269,13 +327,23 @@ export const syncWorker = {
       }
     } else if (action === 'UPDATE') {
       const cleanData = sanitizeExpense(payload);
-      await api.expenses.update(serverId, cleanData);
+      try {
+        await api.expenses.update(serverId, cleanData);
+      } catch (e) {
+        if (e.message?.includes('404') || e.status === 404) {
+          console.warn(`[SyncWorker] Despesa #${serverId} não existe no servidor. Excluindo do SQLite.`);
+          await expenseRepository.hardDelete(serverId, localId);
+          return;
+        }
+        throw e;
+      }
     } else if (action === 'DELETE') {
       try {
         await api.expenses.delete(serverId);
       } catch (e) {
-        if (!e.message?.includes('404')) throw e;
+        if (!e.message?.includes('404') && e.status !== 404) throw e;
       }
+      await expenseRepository.hardDelete(serverId, localId);
     }
   },
 };

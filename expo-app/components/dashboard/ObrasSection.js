@@ -8,7 +8,7 @@ export default function ObrasSection({ obrasDestaque }) {
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>OBRAS EM DESTAQUE</Text>
         <TouchableOpacity>
-          <Text style={styles.verTodas}>Ver todas ></Text>
+          <Text style={styles.verTodas}>Ver todas</Text>
         </TouchableOpacity>
       </View>
 

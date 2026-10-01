@@ -84,6 +84,8 @@ export const syncEngine = {
         for (const c of customersData) {
           await customerRepository.upsertFromServer(c);
         }
+        const serverIds = customersData.map((c) => c.id).filter(Boolean);
+        await customerRepository.pruneDeleted(serverIds);
         stats.customers = customersData.length;
       }
     } catch (err) {
@@ -97,6 +99,8 @@ export const syncEngine = {
         for (const u of usersData) {
           await userRepository.upsertFromServer(u);
         }
+        const serverIds = usersData.map((u) => u.id).filter(Boolean);
+        await userRepository.pruneDeleted(serverIds);
         stats.users = usersData.length;
       }
     } catch (err) {
@@ -111,6 +115,8 @@ export const syncEngine = {
         for (const p of projectsData) {
           await projectRepository.upsertFromServer(p);
         }
+        const serverIds = projectsData.map((p) => p.id).filter(Boolean);
+        await projectRepository.pruneDeleted(serverIds);
         stats.projects = projectsData.length;
       }
     } catch (err) {
@@ -124,6 +130,8 @@ export const syncEngine = {
         for (const ph of phasesData) {
           await phaseRepository.upsertFromServer(ph);
         }
+        const serverIds = phasesData.map((ph) => ph.id).filter(Boolean);
+        await phaseRepository.pruneDeleted(serverIds);
       }
 
       const tasksData = await api.tasks.getAll();
@@ -131,6 +139,8 @@ export const syncEngine = {
         for (const t of tasksData) {
           await taskRepository.upsertFromServer(t);
         }
+        const serverIds = tasksData.map((t) => t.id).filter(Boolean);
+        await taskRepository.pruneDeleted(serverIds);
       }
     } catch (err) {
       console.warn('[SyncEngine Pull] Erro ao sincronizar etapas/tarefas:', err.message);
@@ -143,6 +153,8 @@ export const syncEngine = {
         for (const e of expensesData) {
           await expenseRepository.upsertFromServer(e);
         }
+        const serverIds = expensesData.map((e) => e.id).filter(Boolean);
+        await expenseRepository.pruneDeleted(serverIds);
       }
     } catch (err) {
       console.warn('[SyncEngine Pull] Erro ao sincronizar despesas:', err.message);

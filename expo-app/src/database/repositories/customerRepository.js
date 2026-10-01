@@ -202,4 +202,47 @@ export const customerRepository = {
       [serverId, Date.now(), localId]
     );
   },
+
+  /**
+   * Remove do SQLite registros que foram excluídos no servidor
+   */
+  async pruneDeleted(serverIds) {
+    const db = await getDatabase();
+    const serverIdSet = new Set(serverIds.map(Number));
+
+    const localRows = await db.getAllAsync(
+      `SELECT id FROM customers WHERE _sync_status = 'synced' AND id > 0`
+    );
+
+    const idsToDelete = localRows
+      .map((r) => r.id)
+      .filter((id) => !serverIdSet.has(Number(id)));
+
+    if (idsToDelete.length > 0) {
+      await withTransaction(async () => {
+        for (const id of idsToDelete) {
+          await db.runAsync(`DELETE FROM customers WHERE id = ?`, [id]);
+        }
+      });
+      console.log(`[customerRepository] ${idsToDelete.length} cliente(s) obsoleto(s) removido(s) do SQLite.`);
+    }
+
+    // Limpa registros pendentes de exclusão que já saíram da fila de sincronização
+    await db.runAsync(`
+      DELETE FROM customers 
+      WHERE _sync_status = 'pending_delete'
+        AND _local_id NOT IN (SELECT local_id FROM sync_queue)
+    `);
+  },
+
+  /**
+   * Remove fisicamente o cliente do SQLite após confirmação de exclusão
+   */
+  async hardDelete(id, localId) {
+    const db = await getDatabase();
+    await db.runAsync(
+      `DELETE FROM customers WHERE id = ? OR _local_id = ?`,
+      [id, localId]
+    );
+  },
 };

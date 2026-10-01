@@ -51,7 +51,7 @@ export default function EtapaCard({ etapa }) {
         )}
 
         <TouchableOpacity style={styles.verTarefas}>
-          <Text style={styles.verTarefasText}>Ver tarefas ></Text>
+          <Text style={styles.verTarefasText}>Ver tarefas </Text>
         </TouchableOpacity>
       </View>
 

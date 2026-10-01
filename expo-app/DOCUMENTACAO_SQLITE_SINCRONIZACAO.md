@@ -121,6 +121,7 @@ O sistema de sincronização é dividido em três componentes desacoplados:
 - Coordena o fluxo em duas fases sequenciais:
   1. **Push**: Processa as alterações locais pendentes enviando-as ao servidor via `syncWorker.processQueue()`.
   2. **Pull**: Faz requisições GET para todos os recursos autorizados da API (`customers`, `users`, `projects`, `phases`, `tasks`, `expenses`) e persiste no SQLite usando `upsertFromServer()`.
+  3. **Reconciliação de Exclusões (`pruneDeleted`)**: Compara os IDs oficiais retornados pelo servidor com os registros locais (`_sync_status = 'synced'`). Qualquer registro que não conste mais no servidor é removido do SQLite com limpeza em cascata (evitando o problema de dados deletados no backend continuarem aparecendo no app).
 - Notifica os ouvintes da aplicação com o status do ciclo (`syncing`, `idle`, `error`), data/hora da última sincronização e quantidade de itens restantes na fila.
 
 ---

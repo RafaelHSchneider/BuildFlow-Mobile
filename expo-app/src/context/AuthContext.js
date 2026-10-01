@@ -1,6 +1,7 @@
 import React, { createContext, useState, useCallback, useEffect } from 'react';
 import * as api from '../services/api';
 import { storage } from '../services';
+import { clearLocalDatabase } from '../database';
 
 export const AuthContext = createContext();
 
@@ -11,7 +12,7 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // Realizar logout e limpar SecureStore
+  // Realizar logout e limpar SecureStore e dados locais
   const logout = useCallback(async () => {
     api.clearAuthToken();
     setUser(null);
@@ -19,8 +20,9 @@ export const AuthProvider = ({ children }) => {
     setError(null);
     try {
       await storage.clearAuthSession();
+      await clearLocalDatabase();
     } catch (e) {
-      console.warn('[AuthContext] Erro ao limpar SecureStore no logout:', e);
+      console.warn('[AuthContext] Erro ao limpar SecureStore/SQLite no logout:', e);
     }
   }, []);
 
