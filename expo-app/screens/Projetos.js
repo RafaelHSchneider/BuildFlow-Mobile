@@ -6,6 +6,7 @@ import {
   Text,
   ActivityIndicator,
   RefreshControl,
+  Alert,
 } from 'react-native';
 import { projectRepository } from '../src/database/repositories';
 import { useSync } from '../src/hooks';
@@ -14,6 +15,7 @@ import ProjetosTitle from '../components/projetos/ProjetosTitle';
 import SearchBar from '../components/projetos/SearchBar';
 import FilterTabs from '../components/projetos/FilterTabs';
 import ProjetoCard from '../components/projetos/ProjetoCard';
+import CadastroProjetoModal from '../components/projetos/CadastroProjetoModal';
 
 export default function Projetos({ onMenuPress, onProjetoPress }) {
   const [searchText, setSearchText] = useState('');
@@ -85,8 +87,23 @@ export default function Projetos({ onMenuPress, onProjetoPress }) {
     return filtered;
   }, [projetosData, activeFilter, searchText]);
 
+  const [modalNovoProjetoVisible, setModalNovoProjetoVisible] = useState(false);
+
   const handleNovoProjetoPress = () => {
-    console.log('Novo projeto pressionado');
+    setModalNovoProjetoVisible(true);
+  };
+
+  const handleSaveNovoProjeto = async (formData) => {
+    try {
+      await projectRepository.create(formData);
+      await carregarProjetos();
+      setModalNovoProjetoVisible(false);
+      Alert.alert('Sucesso', `Obra "${formData.name}" cadastrada com sucesso!`);
+      syncNow(); // Sincroniza em background
+    } catch (err) {
+      console.error('[Projetos] Erro ao cadastrar projeto:', err);
+      Alert.alert('Erro', 'Falha ao cadastrar projeto: ' + (err.message || 'Erro desconhecido'));
+    }
   };
 
   const handleProjetoPress = (projeto) => {
@@ -135,6 +152,12 @@ export default function Projetos({ onMenuPress, onProjetoPress }) {
           </View>
         )}
       </View>
+
+      <CadastroProjetoModal
+        visible={modalNovoProjetoVisible}
+        onClose={() => setModalNovoProjetoVisible(false)}
+        onSave={handleSaveNovoProjeto}
+      />
 
       <View style={{ height: 20 }} />
     </ScrollView>

@@ -31,9 +31,18 @@ export default function EditarClienteModal({ visible, cliente, onClose, onSave }
 
   useEffect(() => {
     if (cliente) {
-      const endereco = typeof cliente.address === 'string' 
-        ? JSON.parse(cliente.address) 
-        : cliente.address || {};
+      let endereco = {};
+      if (typeof cliente.address === 'string') {
+        try {
+          const parsed = JSON.parse(cliente.address);
+          endereco = parsed && typeof parsed === 'object' ? parsed : { street: cliente.address };
+        } catch {
+          // Endereço em texto simples (ex.: "Rua X, 120 - Centro")
+          endereco = { street: cliente.address };
+        }
+      } else {
+        endereco = cliente.address || {};
+      }
 
       setFormData({
         nome: cliente.name || '',
@@ -80,7 +89,24 @@ export default function EditarClienteModal({ visible, cliente, onClose, onSave }
       Alert.alert('Erro', 'Nome e email são obrigatórios');
       return;
     }
-    onSave(formData);
+
+    const addressObj = {
+      street: formData.rua || '',
+      number: formData.numero || '',
+      complement: formData.complemento || '',
+      neighborhood: formData.bairro || '',
+      city: formData.cidade || '',
+      state: formData.estado || '',
+      cep: formData.cep || '',
+    };
+
+    onSave({
+      name: formData.nome,
+      cpf: formData.cargo,
+      email: formData.email,
+      phone: formData.telefone,
+      address: JSON.stringify(addressObj),
+    });
   };
 
   const handleInputChange = (field, value) => {

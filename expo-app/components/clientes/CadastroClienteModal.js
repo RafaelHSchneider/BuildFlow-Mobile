@@ -58,7 +58,24 @@ export default function CadastroClienteModal({ visible, onClose, onSave }) {
       Alert.alert('Erro', 'Nome, email e CPF são obrigatórios');
       return;
     }
-    onSave(formData);
+
+    const addressObj = {
+      street: formData.street || '',
+      number: formData.number || '',
+      complement: formData.complement || '',
+      neighborhood: formData.neighborhood || '',
+      city: formData.city || '',
+      state: formData.state || '',
+      cep: formData.cep || '',
+    };
+
+    onSave({
+      name: formData.name,
+      cpf: formData.cpf,
+      email: formData.email,
+      phone: formData.phone,
+      address: JSON.stringify(addressObj),
+    });
     resetForm();
   };
 
