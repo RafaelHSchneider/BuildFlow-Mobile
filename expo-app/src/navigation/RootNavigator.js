@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, BackHandler } from 'react-native';
 import { useAuth, useSync } from '../hooks';
 import Login from '../../screens/Login';
 import Dashboard from '../../screens/Dashboard';
@@ -24,6 +24,33 @@ export default function RootNavigator() {
       syncNow();
     }
   }, [isLoggedIn, syncNow]);
+
+  // Gerenciamento do botão de voltar nativo (Android)
+  useEffect(() => {
+    const handleHardwareBackPress = () => {
+      if (sidebarOpen) {
+        setSidebarOpen(false);
+        return true;
+      }
+      if (currentRoute === 'ProjetoDetalhe') {
+        setSelectedProjeto(null);
+        setCurrentRoute('Projetos');
+        return true;
+      }
+      if (currentRoute !== 'Dashboard') {
+        setCurrentRoute('Dashboard');
+        return true;
+      }
+      return false;
+    };
+
+    const backSubscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      handleHardwareBackPress
+    );
+
+    return () => backSubscription.remove();
+  }, [sidebarOpen, currentRoute]);
 
   if (isInitializing) {
     return (

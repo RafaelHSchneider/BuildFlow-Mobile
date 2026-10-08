@@ -1,4 +1,5 @@
 import { Text, View, TouchableOpacity, StyleSheet } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 const formatDate = (dateStr) => {
   if (!dateStr) return null;
@@ -32,7 +33,6 @@ export default function TarefaCard({
       return {
         bg: '#F0FDF4',
         border: '#DCFCE7',
-        icon: '✓',
         iconColor: '#16A34A',
         textColor: '#16A34A',
       };
@@ -40,7 +40,6 @@ export default function TarefaCard({
     return {
       bg: '#FFF',
       border: '#E2E8F0',
-      icon: '○',
       iconColor: '#94A3B8',
       textColor: '#475569',
     };
@@ -63,14 +62,9 @@ export default function TarefaCard({
                 isConcluida && styles.iconCircleChecked,
               ]}
             >
-              <Text
-                style={[
-                  styles.statusIcon,
-                  { color: isConcluida ? '#FFF' : '#94A3B8' },
-                ]}
-              >
-                {isConcluida ? '✓' : ''}
-              </Text>
+              {isConcluida ? (
+                <AppIcon name="checkmark" size={13} color="#FFF" />
+              ) : null}
             </View>
           </TouchableOpacity>
 
@@ -91,7 +85,7 @@ export default function TarefaCard({
               onPress={() => onEdit(tarefa)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Text style={styles.actionIcon}>✏️</Text>
+              <AppIcon name="edit" size={16} color="#64748B" />
             </TouchableOpacity>
           )}
 
@@ -101,7 +95,7 @@ export default function TarefaCard({
               onPress={() => onDelete(tarefa)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Text style={styles.actionIcon}>🗑️</Text>
+              <AppIcon name="delete" size={16} color="#DC2626" />
             </TouchableOpacity>
           )}
         </View>
@@ -114,10 +108,16 @@ export default function TarefaCard({
       <View style={styles.footerRow}>
         <View style={styles.info}>
           {prazo && (
-            <Text style={styles.infoText}>📅 Prazo: {prazo}</Text>
+            <View style={styles.infoBadge}>
+              <AppIcon name="calendar" size={12} color="#64748B" />
+              <Text style={styles.infoText}>Prazo: {prazo}</Text>
+            </View>
           )}
           {dataConclusao && (
-            <Text style={styles.infoText}>✓ Concluída: {dataConclusao}</Text>
+            <View style={styles.infoBadge}>
+              <AppIcon name="checkmark-circle" size={12} color="#16A34A" />
+              <Text style={styles.infoText}>Concluída: {dataConclusao}</Text>
+            </View>
           )}
         </View>
 
@@ -222,6 +222,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 10,
     flexWrap: 'wrap',
+  },
+  infoBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   infoText: {
     fontSize: 11,

@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
+import AppIcon from '../common/AppIcon';
 import { buscarEnderecoPorCep } from '../../services/cep';
 
 export default function CadastroClienteModal({ visible, onClose, onSave }) {
@@ -118,7 +119,7 @@ export default function CadastroClienteModal({ visible, onClose, onSave }) {
         <View style={styles.header}>
           <Text style={styles.title}>Cadastrar Novo Cliente</Text>
           <TouchableOpacity onPress={handleClose}>
-            <Text style={styles.closeIcon}>✕</Text>
+            <AppIcon name="close" size={22} color="#64748B" />
           </TouchableOpacity>
         </View>
 
@@ -190,7 +191,7 @@ export default function CadastroClienteModal({ visible, onClose, onSave }) {
                 {loadingCep ? (
                   <ActivityIndicator color="#FFF" size="small" />
                 ) : (
-                  <Text style={styles.buscarButtonText}>🔍</Text>
+                  <AppIcon name="search" size={16} color="#FFF" />
                 )}
               </TouchableOpacity>
             </View>

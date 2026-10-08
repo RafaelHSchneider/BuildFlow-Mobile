@@ -1,10 +1,11 @@
 import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 export default function AbaTabs({ activeTab, onTabChange, counts = {} }) {
   const tabs = [
-    { id: 'etapas', label: 'Etapas', icon: '📋', count: counts.etapas ?? 0 },
-    { id: 'tarefas', label: 'Tarefas', icon: '✓', count: counts.tarefas ?? 0 },
-    { id: 'despesas', label: 'Despesas', icon: '💰', count: counts.despesas ?? 0 },
+    { id: 'etapas', label: 'Etapas', icon: 'layers', count: counts.etapas ?? 0 },
+    { id: 'tarefas', label: 'Tarefas', icon: 'tarefas', count: counts.tarefas ?? 0 },
+    { id: 'despesas', label: 'Despesas', icon: 'despesas', count: counts.despesas ?? 0 },
   ];
 
   return (
@@ -15,7 +16,11 @@ export default function AbaTabs({ activeTab, onTabChange, counts = {} }) {
           style={[styles.tab, activeTab === tab.id && styles.tabActive]}
           onPress={() => onTabChange(tab.id)}
         >
-          <Text style={styles.icon}>{tab.icon}</Text>
+          <AppIcon
+            name={tab.icon}
+            size={16}
+            color={activeTab === tab.id ? '#2C3E7F' : '#94A3B8'}
+          />
           <Text
             style={[
               styles.label,

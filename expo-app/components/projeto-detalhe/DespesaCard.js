@@ -1,4 +1,5 @@
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 const formatDate = (dateStr) => {
   if (!dateStr) return null;
@@ -26,7 +27,7 @@ const getTypeConfig = (type) => {
     case 'MATERIAL':
       return {
         label: 'Material',
-        icon: '📦',
+        icon: 'cube',
         bg: '#ECFDF5',
         border: '#A7F3D0',
         text: '#065F46',
@@ -34,7 +35,7 @@ const getTypeConfig = (type) => {
     case 'SERVICE':
       return {
         label: 'Serviço',
-        icon: '🔧',
+        icon: 'construct',
         bg: '#EEF2FF',
         border: '#C7D2FE',
         text: '#4338CA',
@@ -42,7 +43,7 @@ const getTypeConfig = (type) => {
     case 'TRANSPORT':
       return {
         label: 'Transporte',
-        icon: '🚚',
+        icon: 'car',
         bg: '#FFFBEB',
         border: '#FDE68A',
         text: '#92400E',
@@ -50,7 +51,7 @@ const getTypeConfig = (type) => {
     default:
       return {
         label: type || 'Despesa',
-        icon: '💰',
+        icon: 'cash',
         bg: '#F1F5F9',
         border: '#CBD5E1',
         text: '#334155',
@@ -95,14 +96,17 @@ export default function DespesaCard({ despesa, onEdit, onDelete }) {
               { backgroundColor: typeConfig.bg, borderColor: typeConfig.border },
             ]}
           >
-            <Text style={styles.typeIcon}>{typeConfig.icon}</Text>
+            <AppIcon name={typeConfig.icon} size={14} color={typeConfig.text} />
             <Text style={[styles.typeText, { color: typeConfig.text }]}>
               {typeConfig.label}
             </Text>
           </View>
 
           {dataFormatada && (
-            <Text style={styles.dateText}>📅 {dataFormatada}</Text>
+            <View style={styles.dateBadge}>
+              <AppIcon name="calendar" size={13} color="#64748B" />
+              <Text style={styles.dateText}>{dataFormatada}</Text>
+            </View>
           )}
         </View>
 
@@ -113,7 +117,7 @@ export default function DespesaCard({ despesa, onEdit, onDelete }) {
               onPress={() => onEdit(despesa)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Text style={styles.actionIcon}>✏️</Text>
+              <AppIcon name="edit" size={16} color="#64748B" />
             </TouchableOpacity>
           )}
 
@@ -123,7 +127,7 @@ export default function DespesaCard({ despesa, onEdit, onDelete }) {
               onPress={() => onDelete(despesa)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Text style={styles.actionIcon}>🗑️</Text>
+              <AppIcon name="delete" size={16} color="#DC2626" />
             </TouchableOpacity>
           )}
         </View>
@@ -145,7 +149,7 @@ export default function DespesaCard({ despesa, onEdit, onDelete }) {
       {isMaterial && itemPrincipal?.material_name && (
         <View style={styles.materialBox}>
           <View style={styles.materialHeader}>
-            <Text style={styles.materialIcon}>🧱</Text>
+            <AppIcon name="cube" size={14} color="#059669" />
             <Text style={styles.materialNome} numberOfLines={1}>
               {itemPrincipal.material_name}
             </Text>
@@ -172,15 +176,17 @@ export default function DespesaCard({ despesa, onEdit, onDelete }) {
       {/* Tarefa e Etapa Vinculadas */}
       <View style={styles.footerRow}>
         <View style={styles.taskTag}>
+          <AppIcon name="checkmark-circle" size={12} color="#64748B" />
           <Text style={styles.taskTagText} numberOfLines={1}>
-            📋 {despesa.task_name ? despesa.task_name : `Tarefa #${despesa.task_id}`}
+            {despesa.task_name ? despesa.task_name : `Tarefa #${despesa.task_id}`}
             {despesa.phase_name ? ` (${despesa.phase_name})` : ''}
           </Text>
         </View>
 
         {isPendingSync && (
           <View style={styles.pendingBadge}>
-            <Text style={styles.pendingBadgeText}>⏳ Pendente de envio</Text>
+            <AppIcon name="time" size={11} color="#B45309" />
+            <Text style={styles.pendingBadgeText}>Pendente de envio</Text>
           </View>
         )}
       </View>
@@ -229,6 +235,11 @@ const styles = StyleSheet.create({
   typeText: {
     fontSize: 11,
     fontWeight: '700',
+  },
+  dateBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   dateText: {
     fontSize: 12,
@@ -316,6 +327,9 @@ const styles = StyleSheet.create({
   },
   taskTag: {
     flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   taskTagText: {
     fontSize: 11,
@@ -323,6 +337,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   pendingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: '#FEF3C7',
     paddingHorizontal: 6,
     paddingVertical: 2,

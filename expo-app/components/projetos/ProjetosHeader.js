@@ -1,11 +1,12 @@
 import React from 'react';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 export default function ProjetosHeader({ onMenuPress }) {
   return (
     <View style={styles.header}>
       <TouchableOpacity onPress={onMenuPress} style={styles.menuButton}>
-        <Text style={styles.menuIcon}>☰</Text>
+        <AppIcon name="menu" size={26} color="#2C3E7F" />
       </TouchableOpacity>
 
       <View style={styles.logoContainer}>

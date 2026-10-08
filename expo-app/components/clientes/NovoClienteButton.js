@@ -1,10 +1,11 @@
 import { TouchableOpacity, Text, StyleSheet } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 export default function NovoClienteButton({ onPress }) {
   return (
     <TouchableOpacity style={styles.button} onPress={onPress}>
-      <Text style={styles.icon}>👤+</Text>
-      <Text style={styles.text}>+ Cadastrar Novo Cliente</Text>
+      <AppIcon name="user-add" size={18} color="#FFF" />
+      <Text style={styles.text}>Cadastrar Novo Cliente</Text>
     </TouchableOpacity>
   );
 }
@@ -21,9 +22,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-  },
-  icon: {
-    fontSize: 16,
   },
   text: {
     color: '#FFF',

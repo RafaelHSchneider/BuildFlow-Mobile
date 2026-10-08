@@ -1,9 +1,10 @@
 import { TouchableOpacity, Text, StyleSheet } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 export default function AcaoButton({ onPress }) {
   return (
     <TouchableOpacity style={styles.button} onPress={onPress}>
-      <Text style={styles.icon}>✓</Text>
+      <AppIcon name="checkmark-circle" size={18} color="#FFF" />
       <Text style={styles.text}>Concluir Projeto & Finalizar Obra</Text>
     </TouchableOpacity>
   );
@@ -21,10 +22,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-  },
-  icon: {
-    fontSize: 18,
-    color: '#FFF',
   },
   text: {
     color: '#FFF',

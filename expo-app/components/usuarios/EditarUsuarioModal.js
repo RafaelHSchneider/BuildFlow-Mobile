@@ -9,6 +9,7 @@ import {
   ScrollView,
   Alert,
 } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 export default function EditarUsuarioModal({ visible, usuario, onClose, onSave }) {
   const [formData, setFormData] = useState({
@@ -59,7 +60,7 @@ export default function EditarUsuarioModal({ visible, usuario, onClose, onSave }
         <View style={styles.header}>
           <Text style={styles.title}>Editar Usuário</Text>
           <TouchableOpacity onPress={onClose}>
-            <Text style={styles.closeIcon}>✕</Text>
+            <AppIcon name="close" size={22} color="#64748B" />
           </TouchableOpacity>
         </View>
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useSync } from '../src/hooks';
+import AppIcon from './common/AppIcon';
 
 export default function SyncStatusBar() {
   const { isOnline, isSyncing, pendingCount, syncNow } = useSync();
@@ -27,14 +28,14 @@ export default function SyncStatusBar() {
           </>
         ) : !isOnline ? (
           <>
-            <Text style={styles.icon}>📡</Text>
+            <AppIcon name="offline" size={16} color="#FFF" style={styles.icon} />
             <Text style={styles.text}>
               Modo Offline {pendingCount > 0 ? `(${pendingCount} pendência(s))` : ''}
             </Text>
           </>
         ) : pendingCount > 0 ? (
           <>
-            <Text style={styles.icon}>☁️</Text>
+            <AppIcon name="sync" size={16} color="#FFF" style={styles.icon} />
             <Text style={styles.text}>
               {pendingCount} alteraç{pendingCount > 1 ? 'ões' : 'ão'} pendente(s) • Toque para sincronizar
             </Text>

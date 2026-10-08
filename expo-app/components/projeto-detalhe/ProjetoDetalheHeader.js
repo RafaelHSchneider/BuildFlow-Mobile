@@ -1,4 +1,5 @@
 import { Text, View, TouchableOpacity, StyleSheet } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 export default function ProjetoDetalheHeader({ onBackPress, projeto }) {
   const normalizeStatus = (status) => {
@@ -47,7 +48,7 @@ export default function ProjetoDetalheHeader({ onBackPress, projeto }) {
           onPress={onBackPress}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <Text style={styles.backIcon}>←</Text>
+          <AppIcon name="back" size={26} color="#2C3E7F" />
         </TouchableOpacity>
         <View style={styles.statusBadge} />
       </View>

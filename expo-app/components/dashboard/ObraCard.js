@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 export default function ObraCard({ obra }) {
   const getStatusColor = (status) => {
@@ -38,11 +39,11 @@ export default function ObraCard({ obra }) {
       {/* Info */}
       <View style={styles.obraInfo}>
         <View style={styles.infoRow}>
-          <Text style={styles.infoIcon}>📋</Text>
+          <AppIcon name="briefcase" size={14} color="#64748B" />
           <Text style={styles.infoText}>{obra.construtora}</Text>
         </View>
         <View style={styles.infoRow}>
-          <Text style={styles.infoIcon}>👤</Text>
+          <AppIcon name="person" size={14} color="#64748B" />
           <Text style={styles.infoText}>{obra.engenheiro}</Text>
         </View>
       </View>

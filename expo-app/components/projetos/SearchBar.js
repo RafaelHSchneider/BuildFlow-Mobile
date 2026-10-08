@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, View, TextInput, Text } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 export default function SearchBar({ onSearch }) {
   const [searchText, setSearchText] = useState('');
@@ -11,7 +12,7 @@ export default function SearchBar({ onSearch }) {
 
   return (
     <View style={styles.searchContainer}>
-      <Text style={styles.searchIcon}>🔍</Text>
+      <AppIcon name="search" size={18} color="#94A3B8" style={styles.searchIcon} />
       <TextInput
         style={styles.searchInput}
         placeholder="Buscar por projeto ou cliente..."

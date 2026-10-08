@@ -1,4 +1,5 @@
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 const formatCurrency = (val) => {
   const num = Number(val) || 0;
@@ -24,10 +25,10 @@ export default function DespesasSummary({
   const totalTransporte = despesasTransporte.reduce((acc, d) => acc + (Number(d.value) || 0), 0);
 
   const filtros = [
-    { id: 'todos', label: 'Todas', count: despesas.length },
-    { id: 'MATERIAL', label: '📦 Materiais', count: despesasMaterial.length },
-    { id: 'SERVICE', label: '🔧 Serviços', count: despesasServico.length },
-    { id: 'TRANSPORT', label: '🚚 Transporte', count: despesasTransporte.length },
+    { id: 'todos', label: 'Todas', icon: null, count: despesas.length },
+    { id: 'MATERIAL', label: 'Materiais', icon: 'cube', count: despesasMaterial.length },
+    { id: 'SERVICE', label: 'Serviços', icon: 'construct', count: despesasServico.length },
+    { id: 'TRANSPORT', label: 'Transporte', icon: 'car', count: despesasTransporte.length },
   ];
 
   return (
@@ -44,21 +45,21 @@ export default function DespesasSummary({
       {/* Grid de Totais por Categoria */}
       <View style={styles.gridCategorias}>
         <View style={[styles.categoriaItem, styles.catMaterialBorder]}>
-          <Text style={styles.categoriaIcon}>📦</Text>
+          <AppIcon name="cube" size={18} color="#059669" style={styles.categoriaIcon} />
           <Text style={styles.categoriaLabel}>Materiais</Text>
           <Text style={styles.categoriaValor}>{formatCurrency(totalMaterial)}</Text>
           <Text style={styles.categoriaQtd}>{despesasMaterial.length} itens</Text>
         </View>
 
         <View style={[styles.categoriaItem, styles.catServicoBorder]}>
-          <Text style={styles.categoriaIcon}>🔧</Text>
+          <AppIcon name="construct" size={18} color="#6366F1" style={styles.categoriaIcon} />
           <Text style={styles.categoriaLabel}>Serviços</Text>
           <Text style={styles.categoriaValor}>{formatCurrency(totalServico)}</Text>
           <Text style={styles.categoriaQtd}>{despesasServico.length} itens</Text>
         </View>
 
         <View style={[styles.categoriaItem, styles.catTransporteBorder]}>
-          <Text style={styles.categoriaIcon}>🚚</Text>
+          <AppIcon name="car" size={18} color="#D97706" style={styles.categoriaIcon} />
           <Text style={styles.categoriaLabel}>Transporte</Text>
           <Text style={styles.categoriaValor}>{formatCurrency(totalTransporte)}</Text>
           <Text style={styles.categoriaQtd}>{despesasTransporte.length} itens</Text>
@@ -75,6 +76,13 @@ export default function DespesasSummary({
               style={[styles.filtroChip, isAtivo && styles.filtroChipAtivo]}
               onPress={() => onFiltroChange && onFiltroChange(f.id)}
             >
+              {f.icon && (
+                <AppIcon
+                  name={f.icon}
+                  size={12}
+                  color={isAtivo ? '#FFF' : '#64748B'}
+                />
+              )}
               <Text style={[styles.filtroLabel, isAtivo && styles.filtroLabelAtivo]}>
                 {f.label} ({f.count})
               </Text>
@@ -179,6 +187,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF',
     borderWidth: 1,
     borderColor: '#CBD5E1',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   filtroChipAtivo: {
     backgroundColor: '#2C3E7F',

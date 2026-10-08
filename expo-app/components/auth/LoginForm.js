@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 export default function LoginForm({ onLogin, loading, error, onDismissError }) {
   const [email, setEmail] = useState('');
@@ -27,9 +28,15 @@ export default function LoginForm({ onLogin, loading, error, onDismissError }) {
       {/* Error Message */}
       {error && (
         <View style={styles.errorContainer}>
-          <Text style={styles.errorText}>⚠️ {error}</Text>
-          <TouchableOpacity onPress={onDismissError}>
-            <Text style={styles.errorClose}>✕</Text>
+          <View style={styles.errorContent}>
+            <AppIcon name="alert" size={16} color="#C62828" />
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+          <TouchableOpacity
+            onPress={onDismissError}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <AppIcon name="close" size={16} color="#C62828" />
           </TouchableOpacity>
         </View>
       )}
@@ -38,7 +45,7 @@ export default function LoginForm({ onLogin, loading, error, onDismissError }) {
       <View style={styles.fieldContainer}>
         <Text style={styles.label}>E-MAIL CORPORATIVO</Text>
         <View style={styles.inputContainer}>
-          <Text style={styles.inputIcon}>✉️</Text>
+          <AppIcon name="mail" size={18} color="#94A3B8" style={styles.inputIcon} />
           <TextInput
             style={styles.input}
             placeholder="seu.email@empresa.com.br"
@@ -60,7 +67,7 @@ export default function LoginForm({ onLogin, loading, error, onDismissError }) {
           </TouchableOpacity>
         </View>
         <View style={styles.inputContainer}>
-          <Text style={styles.inputIcon}>🔐</Text>
+          <AppIcon name="lock" size={18} color="#94A3B8" style={styles.inputIcon} />
           <TextInput
             style={styles.input}
             placeholder="Digite sua senha"
@@ -73,8 +80,9 @@ export default function LoginForm({ onLogin, loading, error, onDismissError }) {
           <TouchableOpacity
             onPress={() => setMostrarSenha(!mostrarSenha)}
             style={styles.eyeButton}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Text style={styles.eyeIcon}>{mostrarSenha ? '👁️' : '👁️‍🗨️'}</Text>
+            <AppIcon name={mostrarSenha ? 'eye-off' : 'eye'} size={20} color="#64748B" />
           </TouchableOpacity>
         </View>
       </View>
@@ -90,7 +98,7 @@ export default function LoginForm({ onLogin, loading, error, onDismissError }) {
         ) : (
           <>
             <Text style={styles.loginButtonText}>Entrar no Sistema</Text>
-            <Text style={styles.loginButtonArrow}>→</Text>
+            <AppIcon name="forward" size={18} color="#FFF" />
           </>
         )}
       </TouchableOpacity>
@@ -126,17 +134,17 @@ const styles = StyleSheet.create({
     borderLeftWidth: 4,
     borderLeftColor: '#C62828',
   },
+  errorContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
   errorText: {
     fontSize: 12,
     color: '#C62828',
     fontWeight: '600',
     flex: 1,
-  },
-  errorClose: {
-    fontSize: 16,
-    color: '#C62828',
-    fontWeight: 'bold',
-    marginLeft: 8,
   },
   fieldContainer: {
     marginBottom: 24,
@@ -168,7 +176,6 @@ const styles = StyleSheet.create({
     borderColor: '#E0E0E0',
   },
   inputIcon: {
-    fontSize: 18,
     marginRight: 8,
   },
   input: {
@@ -179,9 +186,6 @@ const styles = StyleSheet.create({
   },
   eyeButton: {
     padding: 4,
-  },
-  eyeIcon: {
-    fontSize: 18,
   },
   loginButton: {
     backgroundColor: '#2C3E7F',
@@ -206,10 +210,6 @@ const styles = StyleSheet.create({
     color: '#FFF',
     fontSize: 16,
     fontWeight: '700',
-  },
-  loginButtonArrow: {
-    color: '#FFF',
-    fontSize: 18,
   },
   footer: {
     marginTop: 'auto',

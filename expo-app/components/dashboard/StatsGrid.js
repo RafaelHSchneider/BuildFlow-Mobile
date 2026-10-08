@@ -10,7 +10,7 @@ export default function StatsGrid({ stats }) {
           <StatCard
             label="Total de Obras"
             value={stats.totalObras}
-            icon="🏗️"
+            icon="business"
             color="#2C3E7F"
           />
         </View>
@@ -18,7 +18,7 @@ export default function StatsGrid({ stats }) {
           <StatCard
             label="Em Andamento"
             value={stats.emAndamento}
-            icon="🔧"
+            icon="construct"
             color="#1976D2"
           />
         </View>
@@ -29,7 +29,7 @@ export default function StatsGrid({ stats }) {
           <StatCard
             label="Pendentes"
             value={stats.pendentes}
-            icon="⏳"
+            icon="time"
             color="#FFA500"
           />
         </View>
@@ -37,7 +37,7 @@ export default function StatsGrid({ stats }) {
           <StatCard
             label="Concluídas"
             value={stats.concluidas}
-            icon="✓"
+            icon="checkmark-circle"
             color="#4CAF50"
           />
         </View>

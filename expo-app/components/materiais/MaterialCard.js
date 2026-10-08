@@ -1,4 +1,5 @@
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 const getUnitInfo = (unit) => {
   switch (unit) {
@@ -55,7 +56,7 @@ export default function MaterialCard({ material, onEdit, onDelete }) {
           onPress={() => onEdit(material)}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         >
-          <Text style={styles.actionIcon}>✏️</Text>
+          <AppIcon name="edit" size={16} color="#64748B" />
         </TouchableOpacity>
 
         {onDelete && (
@@ -64,7 +65,7 @@ export default function MaterialCard({ material, onEdit, onDelete }) {
             onPress={() => onDelete(material)}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Text style={styles.actionIcon}>🗑️</Text>
+            <AppIcon name="delete" size={16} color="#DC2626" />
           </TouchableOpacity>
         )}
       </View>

@@ -1,4 +1,5 @@
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 const getInitiais = (nome) => {
   if (!nome || typeof nome !== 'string') return '?';
@@ -53,13 +54,13 @@ export default function UsuarioCard({ usuario, onEdit, onDesativar }) {
           style={styles.editButton}
           onPress={() => onEdit(usuario)}
         >
-          <Text style={styles.editIcon}>✏️</Text>
+          <AppIcon name="edit" size={16} color="#64748B" />
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.desativarButton}
           onPress={() => onDesativar(usuario)}
         >
-          <Text style={styles.desativarIcon}>🚫</Text>
+          <AppIcon name="ban" size={16} color="#DC2626" />
         </TouchableOpacity>
       </View>
     </View>

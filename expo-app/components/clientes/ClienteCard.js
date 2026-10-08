@@ -1,4 +1,5 @@
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 const getInitiais = (nome) => {
   if (!nome || typeof nome !== 'string') return '?';
@@ -42,7 +43,7 @@ export default function ClienteCard({ cliente, onEdit }) {
         style={styles.editButton}
         onPress={() => onEdit(cliente)}
       >
-        <Text style={styles.editIcon}>✏️</Text>
+        <AppIcon name="edit" size={16} color="#64748B" />
       </TouchableOpacity>
     </View>
   );

@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 export default function ProjetoCard({ projeto, onPress }) {
   const getStatusColor = (status) => {
@@ -37,11 +38,11 @@ export default function ProjetoCard({ projeto, onPress }) {
 
       <View style={styles.info}>
         <View style={styles.infoRow}>
-          <Text style={styles.infoIcon}>📋</Text>
+          <AppIcon name="briefcase" size={14} color="#64748B" />
           <Text style={styles.infoText}>{construtora}</Text>
         </View>
         <View style={styles.infoRow}>
-          <Text style={styles.infoIcon}>👤</Text>
+          <AppIcon name="person" size={14} color="#64748B" />
           <Text style={styles.infoText}>{engenheiro}</Text>
         </View>
       </View>

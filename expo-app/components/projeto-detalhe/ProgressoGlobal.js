@@ -1,4 +1,5 @@
 import { Text, View, StyleSheet } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 export default function ProgressoGlobal({
   projeto,
@@ -14,7 +15,7 @@ export default function ProgressoGlobal({
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.icon}>📈</Text>
+        <AppIcon name="progresso" size={18} color="#2C3E7F" />
         <Text style={styles.label}>Progresso Global Físico</Text>
       </View>
 
@@ -40,7 +41,7 @@ export default function ProgressoGlobal({
         </View>
         {projeto?.diasRestantes ? (
           <View style={styles.infoItem}>
-            <Text style={styles.infoIcon}>⏱️</Text>
+            <AppIcon name="time" size={14} color="#64748B" />
             <Text style={styles.infoValue}>
               {projeto.diasRestantes} dias restantes
             </Text>

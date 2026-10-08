@@ -9,6 +9,7 @@ import {
   ScrollView,
   Alert,
 } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 export default function CadastroTarefaModal({
   visible,
@@ -136,7 +137,7 @@ export default function CadastroTarefaModal({
             onPress={handleClose}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Text style={styles.closeIcon}>✕</Text>
+            <AppIcon name="close" size={22} color="#64748B" />
           </TouchableOpacity>
         </View>
 
@@ -163,20 +164,29 @@ export default function CadastroTarefaModal({
               ]}
               onPress={() => setSelectingPhase((prev) => !prev)}
             >
-              <Text
-                style={[
-                  styles.selectorButtonText,
-                  !formData.phase_id && styles.selectorPlaceholder,
-                ]}
-                numberOfLines={1}
-              >
-                {selectedEtapa
-                  ? `📋 ${selectedEtapa.name || selectedEtapa.nome}`
-                  : 'Selecione a etapa da obra...'}
-              </Text>
-              <Text style={styles.selectorArrow}>
-                {selectingPhase ? '▲' : '▼'}
-              </Text>
+              <View style={styles.selectorLabelRow}>
+                <AppIcon
+                  name="layers"
+                  size={16}
+                  color={selectedEtapa ? '#2C3E7F' : '#94A3B8'}
+                />
+                <Text
+                  style={[
+                    styles.selectorButtonText,
+                    !formData.phase_id && styles.selectorPlaceholder,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {selectedEtapa
+                    ? (selectedEtapa.name || selectedEtapa.nome)
+                    : 'Selecione a etapa da obra...'}
+                </Text>
+              </View>
+              <AppIcon
+                name={selectingPhase ? 'chevron-up' : 'chevron-down'}
+                size={16}
+                color="#64748B"
+              />
             </TouchableOpacity>
 
             {selectingPhase && (
@@ -234,7 +244,9 @@ export default function CadastroTarefaModal({
               ]}
               onPress={handleToggleCompleted}
             >
-              {formData.isCompleted && <Text style={styles.checkmarkText}>✓</Text>}
+              {formData.isCompleted && (
+                <AppIcon name="checkmark" size={13} color="#FFF" />
+              )}
             </TouchableOpacity>
             <TouchableOpacity onPress={handleToggleCompleted}>
               <Text style={styles.checkboxLabel}>Marcar como já concluída</Text>
@@ -354,6 +366,12 @@ const styles = StyleSheet.create({
   },
   selectorButtonEmpty: {
     borderColor: '#CBD5E1',
+  },
+  selectorLabelRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   selectorButtonText: {
     fontSize: 14,

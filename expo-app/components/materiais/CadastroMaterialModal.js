@@ -9,6 +9,7 @@ import {
   ScrollView,
   Alert,
 } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 const UNIT_OPTIONS = [
   { value: 'UNIT', label: 'Unidade (un)' },
@@ -89,7 +90,7 @@ export default function CadastroMaterialModal({ visible, onClose, onSave }) {
         <View style={styles.header}>
           <Text style={styles.title}>Cadastrar Novo Material</Text>
           <TouchableOpacity onPress={handleClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Text style={styles.closeIcon}>✕</Text>
+            <AppIcon name="close" size={22} color="#64748B" />
           </TouchableOpacity>
         </View>
 

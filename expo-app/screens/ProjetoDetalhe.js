@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   RefreshControl,
   Alert,
+  BackHandler,
 } from 'react-native';
 import {
   projectRepository,
@@ -120,6 +121,63 @@ export default function ProjetoDetalhe({ onBackPress, projeto: projetoProp }) {
       carregarDados();
     }
   }, [isSyncing, carregarDados]);
+
+  // Suporte ao botão voltar físico / nativo do celular
+  useEffect(() => {
+    const handleHardwareBackPress = () => {
+      // Se algum modal estiver aberto, fecha o modal primeiro
+      if (modalNovaEtapaVisible) {
+        setModalNovaEtapaVisible(false);
+        return true;
+      }
+      if (modalEditarEtapaVisible) {
+        setModalEditarEtapaVisible(false);
+        setEtapaSelecionada(null);
+        return true;
+      }
+      if (modalNovaTarefaVisible) {
+        setModalNovaTarefaVisible(false);
+        return true;
+      }
+      if (modalEditarTarefaVisible) {
+        setModalEditarTarefaVisible(false);
+        setTarefaSelecionada(null);
+        return true;
+      }
+      if (modalNovaDespesaVisible) {
+        setModalNovaDespesaVisible(false);
+        return true;
+      }
+      if (modalEditarDespesaVisible) {
+        setModalEditarDespesaVisible(false);
+        setDespesaSelecionada(null);
+        return true;
+      }
+
+      // Se nenhum modal estiver aberto, executa o mesmo que o botão do topo da tela
+      if (onBackPress) {
+        onBackPress();
+        return true;
+      }
+
+      return false;
+    };
+
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      handleHardwareBackPress
+    );
+
+    return () => subscription.remove();
+  }, [
+    onBackPress,
+    modalNovaEtapaVisible,
+    modalEditarEtapaVisible,
+    modalNovaTarefaVisible,
+    modalEditarTarefaVisible,
+    modalNovaDespesaVisible,
+    modalEditarDespesaVisible,
+  ]);
 
   const handleRefresh = async () => {
     setRefreshing(true);

@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
+import AppIcon from '../common/AppIcon';
 import { customerRepository, userRepository } from '../../src/database/repositories';
 import { buscarEnderecoPorCep } from '../../src/services/cep';
 import { useAuth } from '../../src/hooks';
@@ -212,7 +213,7 @@ export default function CadastroProjetoModal({ visible, onClose, onSave }) {
         <View style={styles.header}>
           <Text style={styles.title}>Novo Projeto / Obra</Text>
           <TouchableOpacity onPress={handleClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Text style={styles.closeIcon}>✕</Text>
+            <AppIcon name="close" size={22} color="#64748B" />
           </TouchableOpacity>
         </View>
 
@@ -246,18 +247,29 @@ export default function CadastroProjetoModal({ visible, onClose, onSave }) {
               ]}
               onPress={() => setSelectingCustomer((prev) => !prev)}
             >
-              <Text
-                style={[
-                  styles.selectorButtonText,
-                  !formData.customer_id && styles.selectorPlaceholder,
-                ]}
-                numberOfLines={1}
-              >
-                {selectedCustomer
-                  ? `👤 ${selectedCustomer.name}`
-                  : 'Selecione um cliente cadastrado...'}
-              </Text>
-              <Text style={styles.selectorArrow}>{selectingCustomer ? '▲' : '▼'}</Text>
+              <View style={styles.selectorLabelRow}>
+                <AppIcon
+                  name="people"
+                  size={16}
+                  color={selectedCustomer ? '#2C3E7F' : '#94A3B8'}
+                />
+                <Text
+                  style={[
+                    styles.selectorButtonText,
+                    !formData.customer_id && styles.selectorPlaceholder,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {selectedCustomer
+                    ? selectedCustomer.name
+                    : 'Selecione um cliente cadastrado...'}
+                </Text>
+              </View>
+              <AppIcon
+                name={selectingCustomer ? 'chevron-up' : 'chevron-down'}
+                size={16}
+                color="#64748B"
+              />
             </TouchableOpacity>
 
             {selectingCustomer && (
@@ -305,18 +317,29 @@ export default function CadastroProjetoModal({ visible, onClose, onSave }) {
               ]}
               onPress={() => setSelectingUser((prev) => !prev)}
             >
-              <Text
-                style={[
-                  styles.selectorButtonText,
-                  !formData.user_id && styles.selectorPlaceholder,
-                ]}
-                numberOfLines={1}
-              >
-                {selectedUser
-                  ? `👷 ${selectedUser.name}`
-                  : 'Selecione o engenheiro responsável...'}
-              </Text>
-              <Text style={styles.selectorArrow}>{selectingUser ? '▲' : '▼'}</Text>
+              <View style={styles.selectorLabelRow}>
+                <AppIcon
+                  name="person"
+                  size={16}
+                  color={selectedUser ? '#2C3E7F' : '#94A3B8'}
+                />
+                <Text
+                  style={[
+                    styles.selectorButtonText,
+                    !formData.user_id && styles.selectorPlaceholder,
+                  ]}
+                  numberOfLines={1}
+                >
+                  {selectedUser
+                    ? selectedUser.name
+                    : 'Selecione o engenheiro responsável...'}
+                </Text>
+              </View>
+              <AppIcon
+                name={selectingUser ? 'chevron-up' : 'chevron-down'}
+                size={16}
+                color="#64748B"
+              />
             </TouchableOpacity>
 
             {selectingUser && (
@@ -490,7 +513,10 @@ export default function CadastroProjetoModal({ visible, onClose, onSave }) {
                 {loadingCep ? (
                   <ActivityIndicator color="#FFF" size="small" />
                 ) : (
-                  <Text style={styles.buscarButtonText}>🔍 Buscar</Text>
+                  <View style={styles.buscarBtnContent}>
+                    <AppIcon name="search" size={14} color="#FFF" />
+                    <Text style={styles.buscarButtonText}>Buscar</Text>
+                  </View>
                 )}
               </TouchableOpacity>
             </View>
@@ -618,11 +644,22 @@ const styles = StyleSheet.create({
   selectorButtonEmpty: {
     borderColor: '#CBD5E1',
   },
+  selectorLabelRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   selectorButtonText: {
     fontSize: 14,
     color: '#333',
     fontWeight: '500',
     flex: 1,
+  },
+  buscarBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   selectorPlaceholder: {
     color: '#888',

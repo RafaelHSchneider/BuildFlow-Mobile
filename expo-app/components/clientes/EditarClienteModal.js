@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
+import AppIcon from '../common/AppIcon';
 import { buscarEnderecoPorCep } from '../../services/cep';
 
 export default function EditarClienteModal({ visible, cliente, onClose, onSave }) {
@@ -127,7 +128,7 @@ export default function EditarClienteModal({ visible, cliente, onClose, onSave }
         <View style={styles.header}>
           <Text style={styles.title}>Editar Cliente</Text>
           <TouchableOpacity onPress={onClose}>
-            <Text style={styles.closeIcon}>✕</Text>
+            <AppIcon name="close" size={22} color="#64748B" />
           </TouchableOpacity>
         </View>
 
@@ -199,7 +200,7 @@ export default function EditarClienteModal({ visible, cliente, onClose, onSave }
                 {loadingCep ? (
                   <ActivityIndicator color="#FFF" size="small" />
                 ) : (
-                  <Text style={styles.buscarButtonText}>🔍</Text>
+                  <AppIcon name="search" size={16} color="#FFF" />
                 )}
               </TouchableOpacity>
             </View>

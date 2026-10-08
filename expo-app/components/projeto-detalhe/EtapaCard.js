@@ -1,4 +1,5 @@
 import { Text, View, StyleSheet, TouchableOpacity } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 const formatDate = (dateStr) => {
   if (!dateStr) return null;
@@ -82,7 +83,7 @@ export default function EtapaCard({
                 onPress={() => onEdit(etapa)}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Text style={styles.actionIcon}>✏️</Text>
+                <AppIcon name="edit" size={16} color="#64748B" />
               </TouchableOpacity>
             )}
 
@@ -92,7 +93,7 @@ export default function EtapaCard({
                 onPress={() => onDelete(etapa)}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <Text style={styles.actionIcon}>🗑️</Text>
+                <AppIcon name="delete" size={16} color="#DC2626" />
               </TouchableOpacity>
             )}
           </View>
@@ -137,7 +138,8 @@ export default function EtapaCard({
             style={styles.verTarefas}
             onPress={() => onVerTarefas(etapa)}
           >
-            <Text style={styles.verTarefasText}>Ver tarefas →</Text>
+            <Text style={styles.verTarefasText}>Ver tarefas</Text>
+            <AppIcon name="arrow-forward" size={13} color="#2C3E7F" />
           </TouchableOpacity>
         )}
       </View>
@@ -256,6 +258,9 @@ const styles = StyleSheet.create({
   verTarefas: {
     marginTop: 6,
     alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   verTarefasText: {
     fontSize: 12,

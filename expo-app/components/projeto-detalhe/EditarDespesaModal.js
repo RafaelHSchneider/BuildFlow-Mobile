@@ -9,6 +9,7 @@ import {
   ScrollView,
   Alert,
 } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 const formatCurrency = (val) => {
   const num = Number(val) || 0;
@@ -88,16 +89,23 @@ export default function EditarDespesaModal({
               onPress={onClose}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              <Text style={styles.closeIcon}>✕</Text>
+              <AppIcon name="close" size={22} color="#64748B" />
             </TouchableOpacity>
           </View>
 
           <ScrollView style={styles.modalBody} showsVerticalScrollIndicator={false}>
             {/* Informações fixas da despesa */}
             <View style={styles.infoBox}>
-              <Text style={styles.infoBoxTitle}>
-                {despesa.type === 'MATERIAL' ? '📦 Despesa de Material' : despesa.type === 'SERVICE' ? '🔧 Despesa de Serviço' : '🚚 Despesa de Transporte'}
-              </Text>
+              <View style={styles.infoBoxTitleRow}>
+                <AppIcon
+                  name={despesa.type === 'MATERIAL' ? 'cube' : despesa.type === 'SERVICE' ? 'construct' : 'car'}
+                  size={16}
+                  color="#2C3E7F"
+                />
+                <Text style={styles.infoBoxTitle}>
+                  {despesa.type === 'MATERIAL' ? 'Despesa de Material' : despesa.type === 'SERVICE' ? 'Despesa de Serviço' : 'Despesa de Transporte'}
+                </Text>
+              </View>
               {Boolean(despesa.task_name) && (
                 <Text style={styles.infoBoxSub}>
                   Tarefa: {despesa.task_name}
@@ -228,11 +236,16 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 16,
   },
+  infoBoxTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 4,
+  },
   infoBoxTitle: {
     fontSize: 13,
     fontWeight: '700',
     color: '#1E293B',
-    marginBottom: 4,
   },
   infoBoxSub: {
     fontSize: 12,

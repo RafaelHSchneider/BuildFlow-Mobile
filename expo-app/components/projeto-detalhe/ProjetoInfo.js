@@ -1,4 +1,5 @@
 import { Text, View, StyleSheet } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 const formatDate = (dateStr) => {
   if (!dateStr) return null;
@@ -42,8 +43,6 @@ export default function ProjetoInfo({ projeto }) {
     }
   }
 
-  const imagem = projeto.imagem || '🏢';
-
   return (
     <View style={styles.container}>
       <View style={styles.content}>
@@ -51,27 +50,27 @@ export default function ProjetoInfo({ projeto }) {
           <Text style={styles.numero}>{numero}</Text>
           <Text style={styles.nome}>{nome}</Text>
           <View style={styles.construtora}>
-            <Text style={styles.construturaIcon}>📋</Text>
+            <AppIcon name="briefcase" size={14} color="#64748B" style={styles.construturaIcon} />
             <Text style={styles.construtoraText} numberOfLines={1}>
               {construtora}
             </Text>
           </View>
         </View>
         <View style={styles.imagemContainer}>
-          <Text style={styles.imagemEmoji}>{imagem}</Text>
+          <AppIcon name="business" size={34} color="#2C3E7F" />
         </View>
       </View>
 
       <View style={styles.detalhes}>
         <View style={styles.detalheItem}>
-          <Text style={styles.detalheIcon}>👤</Text>
+          <AppIcon name="person" size={16} color="#2C3E7F" style={styles.detalheIcon} />
           <Text style={styles.detalheLabel}>RESPONSÁVEL</Text>
           <Text style={styles.detalheValue} numberOfLines={1}>
             {responsavel}
           </Text>
         </View>
         <View style={styles.detalheItem}>
-          <Text style={styles.detalheIcon}>📅</Text>
+          <AppIcon name="calendar" size={16} color="#2C3E7F" style={styles.detalheIcon} />
           <Text style={styles.detalheLabel}>CRONOGRAMA</Text>
           <Text style={styles.detalheValue} numberOfLines={1}>
             {cronograma}

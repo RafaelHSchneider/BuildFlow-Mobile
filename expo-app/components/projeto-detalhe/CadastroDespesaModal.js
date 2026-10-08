@@ -9,11 +9,12 @@ import {
   ScrollView,
   Alert,
 } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 const EXPENSE_TYPES = [
-  { value: 'MATERIAL', label: 'Material', icon: '📦', desc: 'Consumo de insumos e produtos' },
-  { value: 'SERVICE', label: 'Serviço', icon: '🔧', desc: 'Mão de obra e terceirizados' },
-  { value: 'TRANSPORT', label: 'Transporte', icon: '🚚', desc: 'Frete e deslocamentos' },
+  { value: 'MATERIAL', label: 'Material', icon: 'cube', desc: 'Consumo de insumos e produtos' },
+  { value: 'SERVICE', label: 'Serviço', icon: 'construct', desc: 'Mão de obra e terceirizados' },
+  { value: 'TRANSPORT', label: 'Transporte', icon: 'car', desc: 'Frete e deslocamentos' },
 ];
 
 const getUnitLabel = (unit) => {
@@ -215,7 +216,7 @@ export default function CadastroDespesaModal({
               onPress={onClose}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              <Text style={styles.closeIcon}>✕</Text>
+              <AppIcon name="close" size={22} color="#64748B" />
             </TouchableOpacity>
           </View>
 
@@ -235,7 +236,11 @@ export default function CadastroDespesaModal({
                         setSelectingMaterial(false);
                       }}
                     >
-                      <Text style={styles.typeIcon}>{t.icon}</Text>
+                      <AppIcon
+                        name={t.icon}
+                        size={16}
+                        color={isSelected ? '#2C3E7F' : '#64748B'}
+                      />
                       <Text
                         style={[
                           styles.typeButtonText,
@@ -255,8 +260,9 @@ export default function CadastroDespesaModal({
               <Text style={styles.fieldLabel}>TAREFA VINCULADA *</Text>
               {tarefas.length === 0 ? (
                 <View style={styles.emptyNotice}>
+                  <AppIcon name="alert-circle" size={18} color="#D97706" />
                   <Text style={styles.emptyNoticeText}>
-                    ⚠️ Nenhuma tarefa cadastrada nesta obra. Cadastre uma tarefa primeiro para poder registrar despesas.
+                    Nenhuma tarefa cadastrada nesta obra. Cadastre uma tarefa primeiro para poder registrar despesas.
                   </Text>
                 </View>
               ) : (
@@ -268,14 +274,23 @@ export default function CadastroDespesaModal({
                       setSelectingMaterial(false);
                     }}
                   >
-                    <Text style={styles.selectorButtonText} numberOfLines={1}>
-                      {selectedTask
-                        ? `📋 ${selectedTask.name} ${selectedTask.phase_name ? `(${selectedTask.phase_name})` : ''}`
-                        : 'Selecione a tarefa da obra'}
-                    </Text>
-                    <Text style={styles.selectorArrow}>
-                      {selectingTask ? '▲' : '▼'}
-                    </Text>
+                    <View style={styles.selectorLabelRow}>
+                      <AppIcon
+                        name="checkmark-circle"
+                        size={16}
+                        color={selectedTask ? '#2C3E7F' : '#94A3B8'}
+                      />
+                      <Text style={styles.selectorButtonText} numberOfLines={1}>
+                        {selectedTask
+                          ? `${selectedTask.name} ${selectedTask.phase_name ? `(${selectedTask.phase_name})` : ''}`
+                          : 'Selecione a tarefa da obra'}
+                      </Text>
+                    </View>
+                    <AppIcon
+                      name={selectingTask ? 'chevron-up' : 'chevron-down'}
+                      size={16}
+                      color="#64748B"
+                    />
                   </TouchableOpacity>
 
                   {selectingTask && (
@@ -323,8 +338,9 @@ export default function CadastroDespesaModal({
                   <Text style={styles.fieldLabel}>MATERIAL VINCULADO *</Text>
                   {materiais.length === 0 ? (
                     <View style={styles.emptyNotice}>
+                      <AppIcon name="alert-circle" size={18} color="#D97706" />
                       <Text style={styles.emptyNoticeText}>
-                        ⚠️ Nenhum material encontrado no estoque. Cadastre materiais na tela de Materiais para vinculá-los aqui.
+                        Nenhum material encontrado no estoque. Cadastre materiais na tela de Materiais para vinculá-los aqui.
                       </Text>
                     </View>
                   ) : (
@@ -337,20 +353,29 @@ export default function CadastroDespesaModal({
                         }}
                       >
                         <View style={styles.selectedMaterialContent}>
-                          <Text style={styles.selectorButtonText} numberOfLines={1}>
-                            {selectedMaterial
-                              ? `🧱 ${selectedMaterial.name}`
-                              : 'Selecione o material'}
-                          </Text>
+                          <View style={styles.selectorLabelRow}>
+                            <AppIcon
+                              name="cube"
+                              size={16}
+                              color={selectedMaterial ? '#2C3E7F' : '#94A3B8'}
+                            />
+                            <Text style={styles.selectorButtonText} numberOfLines={1}>
+                              {selectedMaterial
+                                ? selectedMaterial.name
+                                : 'Selecione o material'}
+                            </Text>
+                          </View>
                           {selectedMaterial && (
                             <Text style={styles.stockBadgeInline}>
                               Estoque: {selectedMaterial.current_quantity || 0} {getUnitLabel(selectedMaterial.unit)}
                             </Text>
                           )}
                         </View>
-                        <Text style={styles.selectorArrow}>
-                          {selectingMaterial ? '▲' : '▼'}
-                        </Text>
+                        <AppIcon
+                          name={selectingMaterial ? 'chevron-up' : 'chevron-down'}
+                          size={16}
+                          color="#64748B"
+                        />
                       </TouchableOpacity>
 
                       {selectingMaterial && (
@@ -738,11 +763,21 @@ const styles = StyleSheet.create({
     borderColor: '#FDE68A',
     borderRadius: 8,
     padding: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   emptyNoticeText: {
+    flex: 1,
     fontSize: 12,
     color: '#92400E',
     lineHeight: 18,
+  },
+  selectorLabelRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   calculatedCard: {
     backgroundColor: '#F0FDF4',

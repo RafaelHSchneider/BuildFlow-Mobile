@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { View, TextInput, Text, StyleSheet } from 'react-native';
+import AppIcon from '../common/AppIcon';
 
 export default function SearchMateriais({ onSearch }) {
   const [searchText, setSearchText] = useState('');
@@ -11,7 +12,7 @@ export default function SearchMateriais({ onSearch }) {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.searchIcon}>🔍</Text>
+      <AppIcon name="search" size={18} color="#94A3B8" style={styles.searchIcon} />
       <TextInput
         style={styles.input}
         placeholder="Buscar material por nome, unidade..."

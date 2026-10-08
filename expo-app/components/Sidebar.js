@@ -7,13 +7,14 @@ import {
   TouchableOpacity,
   Pressable,
 } from 'react-native';
+import AppIcon from './common/AppIcon';
 
 const MenuItems = [
-  { id: 'dashboard', label: 'Dashboard', icon: '📊', route: 'Dashboard' },
-  { id: 'clientes', label: 'Clientes', icon: '👥', route: 'Clientes' },
-  { id: 'usuarios', label: 'Usuários', icon: '👤', route: 'Usuarios' },
-  { id: 'materiais', label: 'Materiais', icon: '📦', route: 'Materiais' },
-  { id: 'projetos', label: 'Projetos', icon: '📁', route: 'Projetos' },
+  { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', route: 'Dashboard' },
+  { id: 'clientes', label: 'Clientes', icon: 'clientes', route: 'Clientes' },
+  { id: 'usuarios', label: 'Usuários', icon: 'usuarios', route: 'Usuarios' },
+  { id: 'materiais', label: 'Materiais', icon: 'materiais', route: 'Materiais' },
+  { id: 'projetos', label: 'Projetos', icon: 'projetos', route: 'Projetos' },
 ];
 
 export default function Sidebar({ isOpen, onClose, onNavigate, currentRoute, onLogout }) {
@@ -40,7 +41,7 @@ export default function Sidebar({ isOpen, onClose, onNavigate, currentRoute, onL
             </View>
             <Text style={styles.logoName}>BuildFlow</Text>
             <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-              <Text style={styles.closeIcon}>✕</Text>
+              <AppIcon name="close" size={22} color="#64748B" />
             </TouchableOpacity>
           </View>
 
@@ -58,7 +59,12 @@ export default function Sidebar({ isOpen, onClose, onNavigate, currentRoute, onL
                   onClose();
                 }}
               >
-                <Text style={styles.menuIcon}>{item.icon}</Text>
+                <AppIcon
+                  name={item.icon}
+                  size={20}
+                  color={currentRoute === item.route ? '#2C3E7F' : '#64748B'}
+                  style={styles.menuIcon}
+                />
                 <Text
                   style={[
                     styles.menuLabel,
@@ -81,7 +87,7 @@ export default function Sidebar({ isOpen, onClose, onNavigate, currentRoute, onL
               onClose();
             }}
           >
-            <Text style={styles.logoutIcon}>🚪</Text>
+            <AppIcon name="logout" size={20} color="#DC2626" style={styles.logoutIcon} />
             <Text style={styles.logoutText}>Sair</Text>
           </TouchableOpacity>
         </View>
