@@ -14,12 +14,15 @@ import ClientesHeader from '../components/clientes/ClientesHeader';
 import ClientesTitle from '../components/clientes/ClientesTitle';
 import SearchClientes from '../components/clientes/SearchClientes';
 import ClienteCard from '../components/clientes/ClienteCard';
-import NovoClienteButton from '../components/clientes/NovoClienteButton';
+import PaginationControl from '../components/common/PaginationControl';
 import EditarClienteModal from '../components/clientes/EditarClienteModal';
 import CadastroClienteModal from '../components/clientes/CadastroClienteModal';
 
+const ITEMS_PER_PAGE = 10;
+
 export default function Clientes({ onMenuPress }) {
   const [searchText, setSearchText] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
   const [clientesData, setClientesData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -82,6 +85,18 @@ export default function Clientes({ onMenuPress }) {
     );
   }, [clientesData, searchText]);
 
+  // Reset page on search change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchText]);
+
+  const totalPages = Math.ceil(clientesFiltrados.length / ITEMS_PER_PAGE) || 1;
+
+  const clientesPaginados = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return clientesFiltrados.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [clientesFiltrados, currentPage]);
+
   const handleNovoCliente = () => {
     setCadastroModalVisible(true);
   };
@@ -140,7 +155,7 @@ export default function Clientes({ onMenuPress }) {
       }
     >
       <ClientesHeader onMenuPress={onMenuPress} />
-      <ClientesTitle />
+      <ClientesTitle onNovoClientePress={handleNovoCliente} />
       <SearchClientes onSearch={setSearchText} />
 
       {error && (
@@ -150,8 +165,8 @@ export default function Clientes({ onMenuPress }) {
       )}
 
       <View style={styles.clientesContainer}>
-        {clientesFiltrados && clientesFiltrados.length > 0 ? (
-          clientesFiltrados.map((cliente) => (
+        {clientesPaginados && clientesPaginados.length > 0 ? (
+          clientesPaginados.map((cliente) => (
             <ClienteCard
               key={cliente.id}
               cliente={cliente}
@@ -167,13 +182,12 @@ export default function Clientes({ onMenuPress }) {
         )}
       </View>
 
-      <View style={styles.info}>
-        <Text style={styles.infoText}>
-          Exibindo {clientesFiltrados?.length || 0} registros de clientes
-        </Text>
-      </View>
-
-      <NovoClienteButton onPress={handleNovoCliente} />
+      <PaginationControl
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={clientesFiltrados.length}
+        onPageChange={setCurrentPage}
+      />
 
       <EditarClienteModal
         visible={editarModalVisible}

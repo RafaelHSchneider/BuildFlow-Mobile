@@ -7,6 +7,7 @@ import {
   phaseRepository,
   taskRepository,
   expenseRepository,
+  materialRepository,
   syncQueueRepository,
 } from '../database/repositories';
 import * as api from '../services/api';
@@ -158,6 +159,21 @@ export const syncEngine = {
       }
     } catch (err) {
       console.warn('[SyncEngine Pull] Erro ao sincronizar despesas:', err.message);
+    }
+
+    // 6. Materiais
+    try {
+      const materialsData = await api.materials.getAll();
+      if (Array.isArray(materialsData)) {
+        for (const m of materialsData) {
+          await materialRepository.upsertFromServer(m);
+        }
+        const serverIds = materialsData.map((m) => m.id).filter(Boolean);
+        await materialRepository.pruneDeleted(serverIds);
+        stats.materials = materialsData.length;
+      }
+    } catch (err) {
+      console.warn('[SyncEngine Pull] Erro ao sincronizar materiais:', err.message);
     }
 
     return stats;

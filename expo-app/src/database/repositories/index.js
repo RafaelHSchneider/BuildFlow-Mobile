@@ -5,3 +5,4 @@ export { projectRepository } from './projectRepository';
 export { phaseRepository } from './phaseRepository';
 export { taskRepository } from './taskRepository';
 export { expenseRepository } from './expenseRepository';
+export { materialRepository } from './materialRepository';

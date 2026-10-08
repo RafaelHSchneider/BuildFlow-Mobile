@@ -7,6 +7,7 @@ import Projetos from '../../screens/Projetos';
 import ProjetoDetalhe from '../../screens/ProjetoDetalhe';
 import Clientes from '../../screens/Clientes';
 import Usuarios from '../../screens/Usuarios';
+import Materiais from '../../screens/Materiais';
 import Sidebar from '../../components/Sidebar';
 import SyncStatusBar from '../../components/SyncStatusBar';
 
@@ -76,6 +77,12 @@ export default function RootNavigator() {
       case 'Usuarios':
         return (
           <Usuarios
+            onMenuPress={() => setSidebarOpen(true)}
+          />
+        );
+      case 'Materiais':
+        return (
+          <Materiais
             onMenuPress={() => setSidebarOpen(true)}
           />
         );

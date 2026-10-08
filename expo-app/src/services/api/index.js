@@ -6,3 +6,4 @@ export { projects } from './projects';
 export { phases } from './phases';
 export { tasks } from './tasks';
 export { expenses } from './expenses';
+export { materials } from './materials';

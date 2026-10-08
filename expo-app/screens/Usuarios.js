@@ -14,12 +14,15 @@ import UsuariosHeader from '../components/usuarios/UsuariosHeader';
 import UsuariosTitle from '../components/usuarios/UsuariosTitle';
 import SearchUsuarios from '../components/usuarios/SearchUsuarios';
 import UsuarioCard from '../components/usuarios/UsuarioCard';
-import NovoUsuarioButton from '../components/usuarios/NovoUsuarioButton';
+import PaginationControl from '../components/common/PaginationControl';
 import EditarUsuarioModal from '../components/usuarios/EditarUsuarioModal';
 import CadastroUsuarioModal from '../components/usuarios/CadastroUsuarioModal';
 
+const ITEMS_PER_PAGE = 10;
+
 export default function Usuarios({ onMenuPress }) {
   const [searchText, setSearchText] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
   const [usuariosData, setUsuariosData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -80,6 +83,18 @@ export default function Usuarios({ onMenuPress }) {
         usuario.email?.toLowerCase().includes(search)
     );
   }, [usuariosData, searchText]);
+
+  // Reset page on search change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchText]);
+
+  const totalPages = Math.ceil(usuariosFiltrados.length / ITEMS_PER_PAGE) || 1;
+
+  const usuariosPaginados = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return usuariosFiltrados.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [usuariosFiltrados, currentPage]);
 
   const handleNovoUsuario = () => {
     setCadastroModalVisible(true);
@@ -165,7 +180,7 @@ export default function Usuarios({ onMenuPress }) {
         }
       >
         <UsuariosHeader onMenuPress={onMenuPress} />
-        <UsuariosTitle />
+        <UsuariosTitle onNovoUsuarioPress={handleNovoUsuario} />
         <SearchUsuarios onSearch={setSearchText} />
 
         {error && (
@@ -175,8 +190,8 @@ export default function Usuarios({ onMenuPress }) {
         )}
 
         <View style={styles.usuariosContainer}>
-          {usuariosFiltrados && usuariosFiltrados.length > 0 ? (
-            usuariosFiltrados.map((usuario) => (
+          {usuariosPaginados && usuariosPaginados.length > 0 ? (
+            usuariosPaginados.map((usuario) => (
               <UsuarioCard
                 key={usuario.id}
                 usuario={usuario}
@@ -193,13 +208,12 @@ export default function Usuarios({ onMenuPress }) {
           )}
         </View>
 
-        <View style={styles.info}>
-          <Text style={styles.infoText}>
-            Exibindo {usuariosFiltrados?.length || 0} registros de usuários
-          </Text>
-        </View>
-
-        <NovoUsuarioButton onPress={handleNovoUsuario} />
+        <PaginationControl
+          currentPage={currentPage}
+          totalPages={totalPages}
+          totalItems={usuariosFiltrados.length}
+          onPageChange={setCurrentPage}
+        />
 
         <View style={{ height: 20 }} />
       </ScrollView>

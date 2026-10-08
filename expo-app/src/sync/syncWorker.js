@@ -6,6 +6,7 @@ import {
   phaseRepository,
   taskRepository,
   expenseRepository,
+  materialRepository,
 } from '../database/repositories';
 import * as api from '../services/api';
 
@@ -95,6 +96,18 @@ const sanitizeExpense = (payload) => {
   return clean;
 };
 
+const sanitizeMaterial = (payload) => {
+  const clean = {};
+  if (payload.name !== undefined) clean.name = String(payload.name).trim();
+  if (payload.description !== undefined && payload.description !== null) {
+    clean.description = String(payload.description).trim();
+  }
+  if (payload.unit !== undefined) clean.unit = payload.unit;
+  if (payload.unit_price !== undefined) clean.unit_price = Number(payload.unit_price) || 0;
+  if (payload.current_quantity !== undefined) clean.current_quantity = Number(payload.current_quantity) || 0;
+  return clean;
+};
+
 /**
  * Processador da fila de sincronização (Push Engine)
  * Executa as operações offline pendentes contra a API do backend
@@ -156,6 +169,10 @@ export const syncWorker = {
 
       case 'expenses':
         await this.handleExpense(action, local_id, server_id, payload);
+        break;
+
+      case 'materials':
+        await this.handleMaterial(action, local_id, server_id, payload);
         break;
 
       default:
@@ -344,6 +361,35 @@ export const syncWorker = {
         if (!e.message?.includes('404') && e.status !== 404) throw e;
       }
       await expenseRepository.hardDelete(serverId, localId);
+    }
+  },
+
+  async handleMaterial(action, localId, serverId, payload) {
+    if (action === 'CREATE') {
+      const cleanData = sanitizeMaterial(payload);
+      const created = await api.materials.create(cleanData);
+      if (created?.id) {
+        await materialRepository.resolveServerId(localId, created.id);
+      }
+    } else if (action === 'UPDATE') {
+      const cleanData = sanitizeMaterial(payload);
+      try {
+        await api.materials.update(serverId, cleanData);
+      } catch (e) {
+        if (e.message?.includes('404') || e.status === 404) {
+          console.warn(`[SyncWorker] Material #${serverId} não existe no servidor. Excluindo do SQLite.`);
+          await materialRepository.hardDelete(serverId, localId);
+          return;
+        }
+        throw e;
+      }
+    } else if (action === 'DELETE') {
+      try {
+        await api.materials.delete(serverId);
+      } catch (e) {
+        if (!e.message?.includes('404') && e.status !== 404) throw e;
+      }
+      await materialRepository.hardDelete(serverId, localId);
     }
   },
 };

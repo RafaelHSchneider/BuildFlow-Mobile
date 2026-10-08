@@ -1,26 +1,42 @@
-import { View, Text, StyleSheet } from 'react-native';
+import React from 'react';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 
-export default function ClientesTitle() {
+export default function ClientesTitle({ onNovoClientePress }) {
   return (
-    <View style={styles.container}>
-      <View>
-        <Text style={styles.title}>Clientes</Text>
-        <Text style={styles.subtitle}>Gestão de usuários e permissões do sistema</Text>
+    <View style={styles.titleContainer}>
+      <View style={styles.titleContent}>
+        <View style={styles.textContainer}>
+          <Text style={styles.title}>Clientes</Text>
+          <Text style={styles.subtitle}>Gestão de usuários e permissões do sistema</Text>
+        </View>
+        <TouchableOpacity style={styles.novoButton} onPress={onNovoClientePress} activeOpacity={0.8}>
+          <Text style={styles.buttonIcon}>+</Text>
+          <Text style={styles.buttonText}>Novo Cliente</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  titleContainer: {
     paddingHorizontal: 20,
     paddingVertical: 16,
     backgroundColor: '#FFF',
     borderBottomWidth: 1,
     borderBottomColor: '#F0F0F0',
   },
+  titleContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  textContainer: {
+    flex: 1,
+    marginRight: 12,
+  },
   title: {
-    fontSize: 28,
+    fontSize: 26,
     fontWeight: '700',
     color: '#2C3E7F',
     marginBottom: 4,
@@ -28,5 +44,24 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 12,
     color: '#999',
+  },
+  novoButton: {
+    backgroundColor: '#2C3E7F',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 8,
+    gap: 6,
+  },
+  buttonIcon: {
+    fontSize: 18,
+    color: '#FFF',
+    fontWeight: '700',
+  },
+  buttonText: {
+    color: '#FFF',
+    fontSize: 12,
+    fontWeight: '700',
   },
 });
