@@ -62,16 +62,22 @@ export const phaseRepository = {
           ? 'pending_create'
           : 'pending_update';
 
+      const name = data.name !== undefined ? data.name : current.name;
+      const description = data.description !== undefined ? data.description : current.description;
+      const status = data.status !== undefined ? data.status : current.status;
+      const start_date = data.start_date !== undefined ? data.start_date : current.start_date;
+      const completion_date = data.completion_date !== undefined ? data.completion_date : current.completion_date;
+
       await db.runAsync(
         `UPDATE phases 
          SET name = ?, description = ?, status = ?, start_date = ?, completion_date = ?, _sync_status = ?, _synced_at = ?
          WHERE id = ?`,
         [
-          data.name ?? current.name,
-          data.description ?? current.description,
-          data.status ?? current.status,
-          data.start_date ?? current.start_date,
-          data.completion_date ?? current.completion_date,
+          name,
+          description,
+          status,
+          start_date,
+          completion_date,
           newSyncStatus,
           Date.now(),
           id,
@@ -82,7 +88,15 @@ export const phaseRepository = {
         await syncQueueRepository.enqueue('phases', 'UPDATE', current._local_id, id, data);
       }
 
-      return { ...current, ...data, _sync_status: newSyncStatus };
+      return {
+        ...current,
+        name,
+        description,
+        status,
+        start_date,
+        completion_date,
+        _sync_status: newSyncStatus,
+      };
     });
   },
 
@@ -90,6 +104,17 @@ export const phaseRepository = {
     return await withTransaction(async (db) => {
       const current = await db.getFirstAsync(`SELECT * FROM phases WHERE id = ?`, [id]);
       if (!current) return;
+
+      // Limpa ou marca tarefas associadas
+      const relatedTasks = await db.getAllAsync(`SELECT * FROM tasks WHERE phase_id = ?`, [id]);
+      for (const t of relatedTasks) {
+        if (t._sync_status === 'pending_create') {
+          await db.runAsync(`DELETE FROM tasks WHERE id = ?`, [t.id]);
+          await db.runAsync(`DELETE FROM sync_queue WHERE local_id = ?`, [t._local_id]);
+        } else {
+          await db.runAsync(`UPDATE tasks SET _sync_status = 'pending_delete' WHERE id = ?`, [t.id]);
+        }
+      }
 
       if (current._sync_status === 'pending_create') {
         await db.runAsync(`DELETE FROM phases WHERE id = ?`, [id]);

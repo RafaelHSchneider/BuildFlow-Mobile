@@ -1,9 +1,22 @@
 import { View, TouchableOpacity, Text, StyleSheet, ScrollView } from 'react-native';
 
 export default function FiltroEtapas({ etapas, filtroAtivo, onFiltroChange }) {
+  const totalTarefasTodas = etapas.reduce(
+    (acc, e) => acc + (e.tarefasTotal || 0),
+    0
+  );
+
   const etapasUnique = [
-    { id: 'todas', label: 'Todas as etapas', count: etapas.length },
-    ...etapas.map((e) => ({ id: e.id, label: e.nome, count: 0 })),
+    {
+      id: 'todas',
+      label: 'Todas as etapas',
+      count: totalTarefasTodas,
+    },
+    ...etapas.map((e) => ({
+      id: e.id,
+      label: e.name || e.nome,
+      count: e.tarefasTotal ?? 0,
+    })),
   ];
 
   return (

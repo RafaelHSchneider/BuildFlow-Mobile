@@ -1,15 +1,15 @@
 import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
 
-const TABS = [
-  { id: 'etapas', label: 'Etapas', icon: '📋', count: 0 },
-  { id: 'tarefas', label: 'Tarefas', icon: '✓', count: 25 },
-  { id: 'despesas', label: 'Despesas', icon: '💰', count: 0 },
-];
+export default function AbaTabs({ activeTab, onTabChange, counts = {} }) {
+  const tabs = [
+    { id: 'etapas', label: 'Etapas', icon: '📋', count: counts.etapas ?? 0 },
+    { id: 'tarefas', label: 'Tarefas', icon: '✓', count: counts.tarefas ?? 0 },
+    { id: 'despesas', label: 'Despesas', icon: '💰', count: counts.despesas ?? 0 },
+  ];
 
-export default function AbaTabs({ activeTab, onTabChange }) {
   return (
     <View style={styles.container}>
-      {TABS.map((tab) => (
+      {tabs.map((tab) => (
         <TouchableOpacity
           key={tab.id}
           style={[styles.tab, activeTab === tab.id && styles.tabActive]}
@@ -78,8 +78,14 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     color: '#999',
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+    overflow: 'hidden',
   },
   badgeActive: {
     color: '#2C3E7F',
+    backgroundColor: '#EEF2FF',
   },
 });

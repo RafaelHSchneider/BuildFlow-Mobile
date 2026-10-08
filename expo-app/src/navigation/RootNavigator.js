@@ -16,6 +16,7 @@ export default function RootNavigator() {
   const { syncNow } = useSync();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentRoute, setCurrentRoute] = useState('Dashboard');
+  const [selectedProjeto, setSelectedProjeto] = useState(null);
 
   // Dispara sincronização inicial ao realizar login
   useEffect(() => {
@@ -59,13 +60,20 @@ export default function RootNavigator() {
         return (
           <Projetos
             onMenuPress={() => setSidebarOpen(true)}
-            onProjetoPress={() => setCurrentRoute('ProjetoDetalhe')}
+            onProjetoPress={(projeto) => {
+              setSelectedProjeto(projeto);
+              setCurrentRoute('ProjetoDetalhe');
+            }}
           />
         );
       case 'ProjetoDetalhe':
         return (
           <ProjetoDetalhe
-            onBackPress={() => setCurrentRoute('Projetos')}
+            projeto={selectedProjeto}
+            onBackPress={() => {
+              setSelectedProjeto(null);
+              setCurrentRoute('Projetos');
+            }}
           />
         );
       case 'Clientes':

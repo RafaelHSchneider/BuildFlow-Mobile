@@ -1,20 +1,64 @@
-import { Text, View, Image, StyleSheet } from 'react-native';
+import { Text, View, StyleSheet } from 'react-native';
+
+const formatDate = (dateStr) => {
+  if (!dateStr) return null;
+  try {
+    const parts = dateStr.split('T')[0].split('-');
+    if (parts.length === 3) {
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+    return dateStr;
+  } catch {
+    return dateStr;
+  }
+};
 
 export default function ProjetoInfo({ projeto }) {
+  if (!projeto) return null;
+
+  const nome = projeto.name || projeto.nome || 'Obra';
+  const numero = projeto.numero || (projeto.id ? `#OBRA-${projeto.id}` : '#OBRA-01');
+  const construtora =
+    projeto.customer?.name ||
+    projeto.customer_name ||
+    projeto.construtora ||
+    'Cliente não informado';
+  const responsavel =
+    projeto.user?.name ||
+    projeto.user_name ||
+    projeto.responsavel ||
+    'Responsável não informado';
+
+  let cronograma = projeto.cronograma;
+  if (!cronograma) {
+    const inicio = formatDate(projeto.start_date);
+    const fim = formatDate(projeto.estimated_date || projeto.completion_date);
+    if (inicio && fim) {
+      cronograma = `${inicio} a ${fim}`;
+    } else if (inicio) {
+      cronograma = `Início: ${inicio}`;
+    } else {
+      cronograma = 'Não definido';
+    }
+  }
+
+  const imagem = projeto.imagem || '🏢';
+
   return (
     <View style={styles.container}>
       <View style={styles.content}>
         <View style={styles.textContent}>
-          <Text style={styles.statusBadge}>● Em andamento</Text>
-          <Text style={styles.numero}>{projeto.numero}</Text>
-          <Text style={styles.nome}>{projeto.nome}</Text>
+          <Text style={styles.numero}>{numero}</Text>
+          <Text style={styles.nome}>{nome}</Text>
           <View style={styles.construtora}>
             <Text style={styles.construturaIcon}>📋</Text>
-            <Text style={styles.construtoraText}>{projeto.construtora}</Text>
+            <Text style={styles.construtoraText} numberOfLines={1}>
+              {construtora}
+            </Text>
           </View>
         </View>
         <View style={styles.imagemContainer}>
-          <Text style={styles.imagemEmoji}>{projeto.imagem}</Text>
+          <Text style={styles.imagemEmoji}>{imagem}</Text>
         </View>
       </View>
 
@@ -22,12 +66,16 @@ export default function ProjetoInfo({ projeto }) {
         <View style={styles.detalheItem}>
           <Text style={styles.detalheIcon}>👤</Text>
           <Text style={styles.detalheLabel}>RESPONSÁVEL</Text>
-          <Text style={styles.detalheValue}>{projeto.responsavel}</Text>
+          <Text style={styles.detalheValue} numberOfLines={1}>
+            {responsavel}
+          </Text>
         </View>
         <View style={styles.detalheItem}>
           <Text style={styles.detalheIcon}>📅</Text>
           <Text style={styles.detalheLabel}>CRONOGRAMA</Text>
-          <Text style={styles.detalheValue}>{projeto.cronograma}</Text>
+          <Text style={styles.detalheValue} numberOfLines={1}>
+            {cronograma}
+          </Text>
         </View>
       </View>
     </View>
@@ -47,20 +95,16 @@ const styles = StyleSheet.create({
   },
   textContent: {
     flex: 1,
-  },
-  statusBadge: {
-    fontSize: 11,
-    color: '#1976D2',
-    fontWeight: '600',
-    marginBottom: 4,
+    paddingRight: 12,
   },
   numero: {
     fontSize: 11,
     color: '#999',
     marginBottom: 4,
+    fontWeight: '600',
   },
   nome: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '700',
     color: '#2C3E7F',
     marginBottom: 8,
@@ -76,17 +120,18 @@ const styles = StyleSheet.create({
   construtoraText: {
     fontSize: 12,
     color: '#666',
+    flex: 1,
   },
   imagemContainer: {
-    width: 80,
-    height: 80,
+    width: 70,
+    height: 70,
     borderRadius: 8,
     backgroundColor: '#F5F7FA',
     justifyContent: 'center',
     alignItems: 'center',
   },
   imagemEmoji: {
-    fontSize: 48,
+    fontSize: 40,
   },
   detalhes: {
     flexDirection: 'row',

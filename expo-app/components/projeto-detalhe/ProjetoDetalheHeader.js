@@ -1,18 +1,18 @@
 import { Text, View, TouchableOpacity, StyleSheet } from 'react-native';
 
 export default function ProjetoDetalheHeader({ onBackPress, projeto }) {
-  const getStatusBadgeColor = (status) => {
-    switch (status) {
-      case 'em_andamento':
-        return '#E3F2FD';
-      case 'concluido':
-        return '#E8F5E9';
-      case 'pendente':
-        return '#FFF3E0';
-      default:
-        return '#F5F5F5';
+  const normalizeStatus = (status) => {
+    const s = (status || '').toLowerCase();
+    if (s === 'completed' || s === 'concluido' || s === 'concluído') {
+      return 'concluido';
     }
+    if (s === 'in_progress' || s === 'em_andamento') {
+      return 'em_andamento';
+    }
+    return 'pendente';
   };
+
+  const currentStatus = normalizeStatus(projeto?.status);
 
   const getStatusTextColor = (status) => {
     switch (status) {
@@ -21,9 +21,8 @@ export default function ProjetoDetalheHeader({ onBackPress, projeto }) {
       case 'concluido':
         return '#388E3C';
       case 'pendente':
-        return '#F57C00';
       default:
-        return '#666';
+        return '#F57C00';
     }
   };
 
@@ -34,16 +33,20 @@ export default function ProjetoDetalheHeader({ onBackPress, projeto }) {
       case 'concluido':
         return 'CONCLUÍDO';
       case 'pendente':
-        return 'PENDÊNCIA';
       default:
-        return status;
+        return 'PENDÊNCIA';
     }
   };
+
+  const nome = projeto?.name || projeto?.nome || 'Obra';
 
   return (
     <View style={styles.header}>
       <View style={styles.topRow}>
-        <TouchableOpacity onPress={onBackPress}>
+        <TouchableOpacity
+          onPress={onBackPress}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
           <Text style={styles.backIcon}>←</Text>
         </TouchableOpacity>
         <View style={styles.statusBadge} />
@@ -52,13 +55,13 @@ export default function ProjetoDetalheHeader({ onBackPress, projeto }) {
         <Text
           style={[
             styles.statusText,
-            { color: getStatusTextColor(projeto.status) },
+            { color: getStatusTextColor(currentStatus) },
           ]}
         >
-          {getStatusLabel(projeto.status)}
+          {getStatusLabel(currentStatus)}
         </Text>
       </View>
-      <Text style={styles.title}>{projeto.nome}</Text>
+      <Text style={styles.title}>{nome}</Text>
     </View>
   );
 }

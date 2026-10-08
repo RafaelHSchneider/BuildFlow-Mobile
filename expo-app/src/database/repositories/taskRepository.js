@@ -72,15 +72,22 @@ export const taskRepository = {
           ? 'pending_create'
           : 'pending_update';
 
+      const name = data.name !== undefined ? data.name : current.name;
+      const description = data.description !== undefined ? data.description : current.description;
+      const estimated_date = data.estimated_date !== undefined ? data.estimated_date : current.estimated_date;
+      const completion_date = data.completion_date !== undefined ? data.completion_date : current.completion_date;
+      const phase_id = data.phase_id !== undefined ? Number(data.phase_id) : current.phase_id;
+
       await db.runAsync(
         `UPDATE tasks 
-         SET name = ?, description = ?, estimated_date = ?, completion_date = ?, _sync_status = ?, _synced_at = ?
+         SET name = ?, description = ?, estimated_date = ?, completion_date = ?, phase_id = ?, _sync_status = ?, _synced_at = ?
          WHERE id = ?`,
         [
-          data.name ?? current.name,
-          data.description ?? current.description,
-          data.estimated_date ?? current.estimated_date,
-          data.completion_date ?? current.completion_date,
+          name,
+          description,
+          estimated_date,
+          completion_date,
+          phase_id,
           newSyncStatus,
           Date.now(),
           id,
@@ -91,7 +98,15 @@ export const taskRepository = {
         await syncQueueRepository.enqueue('tasks', 'UPDATE', current._local_id, id, data);
       }
 
-      return { ...current, ...data, _sync_status: newSyncStatus };
+      return {
+        ...current,
+        name,
+        description,
+        estimated_date,
+        completion_date,
+        phase_id,
+        _sync_status: newSyncStatus,
+      };
     });
   },
 

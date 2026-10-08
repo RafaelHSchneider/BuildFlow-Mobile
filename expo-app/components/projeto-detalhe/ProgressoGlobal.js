@@ -1,6 +1,16 @@
 import { Text, View, StyleSheet } from 'react-native';
 
-export default function ProgressoGlobal({ projeto }) {
+export default function ProgressoGlobal({
+  projeto,
+  totalTarefas = 0,
+  tarefasConcluidas = 0,
+}) {
+  const total = totalTarefas || projeto?.tarefasTotal || 0;
+  const concluidas = tarefasConcluidas || projeto?.tarefasConcluidas || 0;
+  const percentual = total > 0
+    ? Math.round((concluidas / total) * 100)
+    : (projeto?.progressoGlobal ?? 0);
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -9,7 +19,7 @@ export default function ProgressoGlobal({ projeto }) {
       </View>
 
       <View style={styles.progressoRow}>
-        <Text style={styles.percentual}>{projeto.progressoGlobal}%</Text>
+        <Text style={styles.percentual}>{percentual}%</Text>
         <Text style={styles.executado}>executado</Text>
       </View>
 
@@ -17,7 +27,7 @@ export default function ProgressoGlobal({ projeto }) {
         <View
           style={[
             styles.progressFill,
-            { width: `${projeto.progressoGlobal}%` },
+            { width: `${Math.min(100, Math.max(0, percentual))}%` },
           ]}
         />
       </View>
@@ -25,13 +35,17 @@ export default function ProgressoGlobal({ projeto }) {
       <View style={styles.infoRow}>
         <View style={styles.infoItem}>
           <Text style={styles.infoValue}>
-            {projeto.tarefasConcluidas} de {projeto.tarefasTotal} tarefas concluídas
+            {concluidas} de {total} tarefas concluídas
           </Text>
         </View>
-        <View style={styles.infoItem}>
-          <Text style={styles.infoIcon}>⏱️</Text>
-          <Text style={styles.infoValue}>{projeto.diasRestantes} dias restantes</Text>
-        </View>
+        {projeto?.diasRestantes ? (
+          <View style={styles.infoItem}>
+            <Text style={styles.infoIcon}>⏱️</Text>
+            <Text style={styles.infoValue}>
+              {projeto.diasRestantes} dias restantes
+            </Text>
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -87,10 +101,10 @@ const styles = StyleSheet.create({
   },
   infoRow: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     gap: 8,
   },
   infoItem: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,

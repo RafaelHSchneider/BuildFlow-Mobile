@@ -1,14 +1,18 @@
 import { Text, View, StyleSheet } from 'react-native';
 
 export default function HeaderEtapa({ etapa }) {
+  const nome = etapa.name || etapa.nome || 'Etapa';
+  const concluidas = etapa.tarefasConcluidas ?? 0;
+  const total = etapa.tarefasTotal ?? 0;
+
   return (
     <View style={styles.container}>
       <View style={styles.etapaIndicator}>
         <Text style={styles.etapaIcon}>●</Text>
-        <Text style={styles.etapaNome}>{etapa.nome}</Text>
+        <Text style={styles.etapaNome}>{nome}</Text>
       </View>
       <Text style={styles.contador}>
-        {etapa.tarefasConcluidas}/{etapa.tarefasTotal} CONCLUÍDA
+        {concluidas}/{total} CONCLUÍDAS
       </Text>
     </View>
   );

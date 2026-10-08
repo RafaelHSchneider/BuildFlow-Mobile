@@ -67,7 +67,11 @@ const sanitizePhase = (payload) => {
   }
   if (payload.status !== undefined) clean.status = payload.status;
   if (payload.start_date) clean.start_date = new Date(payload.start_date).toISOString();
-  if (payload.completion_date) clean.completion_date = new Date(payload.completion_date).toISOString();
+  if (payload.completion_date) {
+    clean.completion_date = new Date(payload.completion_date).toISOString();
+  } else if (payload.completion_date === null) {
+    clean.completion_date = null;
+  }
   if (payload.project_id) clean.project_id = Number(payload.project_id);
   return clean;
 };
@@ -79,7 +83,11 @@ const sanitizeTask = (payload) => {
     clean.description = String(payload.description).trim();
   }
   if (payload.estimated_date) clean.estimated_date = new Date(payload.estimated_date).toISOString();
-  if (payload.completion_date) clean.completion_date = new Date(payload.completion_date).toISOString();
+  if (payload.completion_date) {
+    clean.completion_date = new Date(payload.completion_date).toISOString();
+  } else if (payload.completion_date === null) {
+    clean.completion_date = null;
+  }
   if (payload.phase_id) clean.phase_id = Number(payload.phase_id);
   return clean;
 };
