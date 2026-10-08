@@ -12,6 +12,8 @@ import {
   projectRepository,
   phaseRepository,
   taskRepository,
+  expenseRepository,
+  materialRepository,
 } from '../src/database/repositories';
 import { useSync } from '../src/hooks';
 import { PROJETO_DETALHE_MOCK_DATA } from '../constants/mockData';
@@ -31,12 +33,20 @@ import TarefaCard from '../components/projeto-detalhe/TarefaCard';
 import NovaTarefaButton from '../components/projeto-detalhe/NovaTarefaButton';
 import CadastroTarefaModal from '../components/projeto-detalhe/CadastroTarefaModal';
 import EditarTarefaModal from '../components/projeto-detalhe/EditarTarefaModal';
+import DespesasSummary from '../components/projeto-detalhe/DespesasSummary';
+import NovaDespesaButton from '../components/projeto-detalhe/NovaDespesaButton';
+import DespesaCard from '../components/projeto-detalhe/DespesaCard';
+import CadastroDespesaModal from '../components/projeto-detalhe/CadastroDespesaModal';
+import EditarDespesaModal from '../components/projeto-detalhe/EditarDespesaModal';
 
 export default function ProjetoDetalhe({ onBackPress, projeto: projetoProp }) {
   const [activeTab, setActiveTab] = useState('etapas');
   const [projeto, setProjeto] = useState(projetoProp || PROJETO_DETALHE_MOCK_DATA);
   const [etapas, setEtapas] = useState([]);
   const [tarefas, setTarefas] = useState([]);
+  const [despesas, setDespesas] = useState([]);
+  const [materiais, setMateriais] = useState([]);
+  const [filtroTipoDespesa, setFiltroTipoDespesa] = useState('todos');
   const [filtroEtapa, setFiltroEtapa] = useState('todas');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -51,9 +61,14 @@ export default function ProjetoDetalhe({ onBackPress, projeto: projetoProp }) {
   const [modalEditarTarefaVisible, setModalEditarTarefaVisible] = useState(false);
   const [tarefaSelecionada, setTarefaSelecionada] = useState(null);
 
+  // Estados dos Modais de Despesa
+  const [modalNovaDespesaVisible, setModalNovaDespesaVisible] = useState(false);
+  const [modalEditarDespesaVisible, setModalEditarDespesaVisible] = useState(false);
+  const [despesaSelecionada, setDespesaSelecionada] = useState(null);
+
   const { syncNow, isSyncing } = useSync();
 
-  // Carrega projeto, etapas e tarefas do SQLite local
+  // Carrega projeto, etapas, tarefas, despesas e materiais do SQLite local
   const carregarDados = useCallback(async () => {
     try {
       let targetProjectId = projetoProp?.id;
@@ -66,10 +81,12 @@ export default function ProjetoDetalhe({ onBackPress, projeto: projetoProp }) {
       }
 
       if (targetProjectId) {
-        const [projDb, phasesDb, tasksDb] = await Promise.all([
+        const [projDb, phasesDb, tasksDb, expensesDb, materialsDb] = await Promise.all([
           projectRepository.getById(targetProjectId),
           phaseRepository.getByProject(targetProjectId),
           taskRepository.getByProject(targetProjectId),
+          expenseRepository.getByProject(targetProjectId),
+          materialRepository.getAll(),
         ]);
 
         if (projDb) {
@@ -77,11 +94,15 @@ export default function ProjetoDetalhe({ onBackPress, projeto: projetoProp }) {
         }
         setEtapas(phasesDb || []);
         setTarefas(tasksDb || []);
+        setDespesas(expensesDb || []);
+        setMateriais(materialsDb || []);
       } else {
         // Fallback para mock data se nenhum projeto estiver no SQLite
         setProjeto(PROJETO_DETALHE_MOCK_DATA);
         setEtapas(PROJETO_DETALHE_MOCK_DATA.etapas || []);
         setTarefas(PROJETO_DETALHE_MOCK_DATA.tarefas || []);
+        setDespesas([]);
+        setMateriais([]);
       }
     } catch (err) {
       console.error('[ProjetoDetalhe] Erro ao carregar dados do SQLite:', err);
@@ -318,6 +339,87 @@ export default function ProjetoDetalhe({ onBackPress, projeto: projetoProp }) {
     }
   };
 
+  // ==========================================
+  // HANDLERS DE DESPESAS (Criação, Edição, Exclusão)
+  // ==========================================
+  const handleNovaDespesaPress = () => {
+    if (tarefas.length === 0) {
+      Alert.alert(
+        'Atenção',
+        'Para cadastrar despesas, é necessário que o projeto possua pelo menos uma tarefa cadastrada. Adicione uma tarefa na aba "Tarefas" antes de prosseguir.'
+      );
+      return;
+    }
+    setModalNovaDespesaVisible(true);
+  };
+
+  const handleSalvarNovaDespesa = async (payload) => {
+    try {
+      await expenseRepository.create(payload);
+      await carregarDados();
+      syncNow();
+      Alert.alert('Sucesso', 'Despesa cadastrada com sucesso!');
+    } catch (err) {
+      console.error('[ProjetoDetalhe] Erro ao cadastrar despesa:', err);
+      Alert.alert('Erro', 'Falha ao cadastrar despesa: ' + (err.message || 'Erro desconhecido'));
+    }
+  };
+
+  const handleEditarDespesaPress = (despesa) => {
+    setDespesaSelecionada(despesa);
+    setModalEditarDespesaVisible(true);
+  };
+
+  const handleSalvarEditarDespesa = async (id, payload) => {
+    try {
+      await expenseRepository.update(id, payload);
+      await carregarDados();
+      syncNow();
+      Alert.alert('Sucesso', 'Despesa atualizada com sucesso!');
+    } catch (err) {
+      console.error('[ProjetoDetalhe] Erro ao atualizar despesa:', err);
+      Alert.alert('Erro', 'Falha ao atualizar despesa: ' + (err.message || 'Erro desconhecido'));
+    }
+  };
+
+  const handleExcluirDespesaPress = (despesa) => {
+    const isMaterial = despesa.type === 'MATERIAL';
+    const msg = isMaterial
+      ? 'Tem certeza que deseja excluir esta despesa? A quantidade utilizada do material será restaurada ao estoque local.'
+      : 'Tem certeza que deseja excluir esta despesa?';
+
+    Alert.alert(
+      'Confirmar Exclusão',
+      msg,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Excluir',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await expenseRepository.delete(despesa.id);
+              await carregarDados();
+              syncNow();
+              Alert.alert('Sucesso', 'Despesa excluída com sucesso!');
+            } catch (err) {
+              console.error('[ProjetoDetalhe] Erro ao excluir despesa:', err);
+              Alert.alert('Erro', 'Falha ao excluir despesa: ' + (err.message || 'Erro desconhecido'));
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  // Filtragem de despesas
+  const despesasFiltradas = useMemo(() => {
+    if (filtroTipoDespesa === 'todos') {
+      return despesas;
+    }
+    return despesas.filter((d) => d.type === filtroTipoDespesa);
+  }, [despesas, filtroTipoDespesa]);
+
   // Filtragem e agrupamento de tarefas
   const tarefasFiltradas = useMemo(() => {
     if (filtroEtapa === 'todas') {
@@ -388,7 +490,7 @@ export default function ProjetoDetalhe({ onBackPress, projeto: projetoProp }) {
         counts={{
           etapas: etapas.length,
           tarefas: totalTarefasGeral,
-          despesas: 0,
+          despesas: despesas.length,
         }}
       />
 
@@ -458,13 +560,34 @@ export default function ProjetoDetalhe({ onBackPress, projeto: projetoProp }) {
 
       {/* ABA: DESPESAS */}
       {activeTab === 'despesas' && (
-        <View style={styles.placeholder}>
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyTitle}>Aba de Despesas da Obra</Text>
-            <Text style={styles.emptySubtitle}>
-              Módulo de gestão de custos e despesas em construção.
-            </Text>
-          </View>
+        <View style={styles.despesasContainer}>
+          <DespesasSummary
+            despesas={despesas}
+            filtroTipo={filtroTipoDespesa}
+            onFiltroChange={setFiltroTipoDespesa}
+          />
+
+          <NovaDespesaButton onPress={handleNovaDespesaPress} />
+
+          {despesasFiltradas && despesasFiltradas.length > 0 ? (
+            despesasFiltradas.map((despesa) => (
+              <DespesaCard
+                key={despesa.id}
+                despesa={despesa}
+                onEdit={handleEditarDespesaPress}
+                onDelete={handleExcluirDespesaPress}
+              />
+            ))
+          ) : (
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyTitle}>Nenhuma despesa encontrada</Text>
+              <Text style={styles.emptySubtitle}>
+                {filtroTipoDespesa === 'todos'
+                  ? 'Toque em "+ Nova Despesa" acima para registrar custos de materiais, serviços ou transportes vinculados às tarefas desta obra.'
+                  : `Nenhuma despesa do tipo ${filtroTipoDespesa === 'MATERIAL' ? 'Material' : filtroTipoDespesa === 'SERVICE' ? 'Serviço' : 'Transporte'} encontrada.`}
+              </Text>
+            </View>
+          )}
         </View>
       )}
 
@@ -505,6 +628,26 @@ export default function ProjetoDetalhe({ onBackPress, projeto: projetoProp }) {
         onSave={handleSalvarEditarTarefa}
       />
 
+      {/* MODAL DE CADASTRO DE DESPESA */}
+      <CadastroDespesaModal
+        visible={modalNovaDespesaVisible}
+        tarefas={tarefas}
+        materiais={materiais}
+        onClose={() => setModalNovaDespesaVisible(false)}
+        onSave={handleSalvarNovaDespesa}
+      />
+
+      {/* MODAL DE EDIÇÃO DE DESPESA */}
+      <EditarDespesaModal
+        visible={modalEditarDespesaVisible}
+        despesa={despesaSelecionada}
+        onClose={() => {
+          setModalEditarDespesaVisible(false);
+          setDespesaSelecionada(null);
+        }}
+        onSave={handleSalvarEditarDespesa}
+      />
+
       <View style={{ height: 30 }} />
     </ScrollView>
   );
@@ -530,6 +673,9 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   tarefasContainer: {
+    paddingVertical: 8,
+  },
+  despesasContainer: {
     paddingVertical: 8,
   },
   grupoSection: {

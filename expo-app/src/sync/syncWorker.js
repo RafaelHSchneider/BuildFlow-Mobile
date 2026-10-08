@@ -97,10 +97,30 @@ const sanitizeExpense = (payload) => {
   if (payload.description !== undefined && payload.description !== null) {
     clean.description = String(payload.description).trim();
   }
-  if (payload.value !== undefined) clean.value = Number(payload.value) || 0;
-  if (payload.expense_date !== undefined) clean.expense_date = new Date(payload.expense_date).toISOString();
-  if (payload.type !== undefined) clean.type = payload.type;
-  if (payload.task_id) clean.task_id = Number(payload.task_id);
+  if (payload.expense_date !== undefined) {
+    clean.expense_date = new Date(payload.expense_date).toISOString();
+  }
+  if (payload.type !== undefined) {
+    clean.type = payload.type;
+  }
+  if (payload.task_id) {
+    clean.task_id = Number(payload.task_id);
+  }
+
+  if (payload.type === 'MATERIAL') {
+    if (Array.isArray(payload.items) && payload.items.length > 0) {
+      clean.items = payload.items.map((it) => ({
+        material_id: Number(it.material_id),
+        quantity: Number(it.quantity),
+        unit_cost: Number(it.unit_cost),
+      }));
+    }
+  } else {
+    if (payload.value !== undefined && payload.value !== null) {
+      clean.value = Number(payload.value) || 0;
+    }
+  }
+
   return clean;
 };
 
@@ -348,7 +368,7 @@ export const syncWorker = {
       const cleanData = sanitizeExpense(payload);
       const created = await api.expenses.create(cleanData);
       if (created?.id) {
-        await expenseRepository.resolveServerId(localId, created.id);
+        await expenseRepository.resolveServerId(localId, created.id, payload.id);
       }
     } else if (action === 'UPDATE') {
       const cleanData = sanitizeExpense(payload);
