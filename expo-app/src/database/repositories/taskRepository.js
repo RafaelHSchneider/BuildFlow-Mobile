@@ -22,6 +22,18 @@ export const taskRepository = {
     `, [projectId]);
   },
 
+  async getTasksForUser(userId) {
+    const db = await getDatabase();
+    return await db.getAllAsync(`
+      SELECT t.*, p.name as phase_name, pr.name as project_name, pr.id as project_id
+      FROM tasks t
+      JOIN phases p ON t.phase_id = p.id AND p._sync_status != 'pending_delete'
+      JOIN projects pr ON p.project_id = pr.id AND pr._sync_status != 'pending_delete'
+      WHERE pr.user_id = ? AND t._sync_status != 'pending_delete'
+      ORDER BY t.estimated_date ASC, t.id ASC
+    `, [userId]);
+  },
+
   async getById(id) {
     const db = await getDatabase();
     return await db.getFirstAsync(

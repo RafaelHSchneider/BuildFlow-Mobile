@@ -9,6 +9,7 @@ import {
   materialRepository,
 } from '../database/repositories';
 import * as api from '../services/api';
+import { storage } from '../services';
 
 /**
  * Sanitizadores de payload para garantir estrita conformidade com os DTOs do NestJS.
@@ -161,6 +162,12 @@ export const syncWorker = {
         );
         await syncQueueRepository.markFailed(item.id, err.message);
 
+        // Se for erro de permissão (403 Forbidden), remove da fila para destravar a sincronização
+        if (err.status === 403 || err.message?.includes('Forbidden')) {
+          console.warn(`[SyncWorker] Removendo item #${item.id} da fila por falta de permissão no backend (403 Forbidden).`);
+          await syncQueueRepository.remove(item.id);
+        }
+
         // Se for erro de rede (offline), interrompe a fila para não queimar tentativas
         if (err.message?.includes('Network') || err.message?.includes('Failed to fetch')) {
           break;
@@ -173,6 +180,41 @@ export const syncWorker = {
 
   async processItem(item) {
     const { entity, action, local_id, server_id, payload } = item;
+
+    // Validação preventiva de permissões para evitar 403 Forbidden
+    try {
+      const session = await storage.getAuthSession();
+      const role = (session?.user?.role || 'ENGINEER').toUpperCase();
+      const isEngineer = role === 'ENGINEER';
+
+      if (isEngineer) {
+        // Engenheiro não pode cadastrar, editar ou excluir insumos no backend
+        if (entity === 'materials') {
+          console.warn(
+            `[SyncWorker] Ação '${entity} ${action}' no item #${item.id} cancelada: perfil ENGINEER não possui permissão para modificar o catálogo de insumos no backend.`
+          );
+          return;
+        }
+
+        // Engenheiro não pode criar obras no backend (apenas ADMIN)
+        if (entity === 'projects' && action === 'CREATE') {
+          console.warn(
+            `[SyncWorker] Criação de projeto no item #${item.id} cancelada: criação de obras é restrita a administradores.`
+          );
+          return;
+        }
+
+        // Engenheiro não pode criar, desativar ou excluir usuários no backend
+        if (entity === 'users' && action !== 'UPDATE') {
+          console.warn(
+            `[SyncWorker] Operação de usuário '${action}' no item #${item.id} cancelada: restrita a administradores.`
+          );
+          return;
+        }
+      }
+    } catch (permErr) {
+      console.warn('[SyncWorker] Erro ao verificar permissão do perfil:', permErr.message);
+    }
 
     switch (entity) {
       case 'customers':

@@ -47,10 +47,16 @@ export const apiCall = async (endpoint, options = {}) => {
     const responseData = await response.json();
 
     if (!response.ok) {
-      console.error(`[API Error] ${response.status}:`, responseData);
+      if (response.status === 403) {
+        console.warn(`[API 403 Forbidden] Acesso não autorizado pelo backend em ${options.method || 'GET'} ${endpoint}:`, responseData?.message || responseData);
+      } else {
+        console.error(`[API Error] ${response.status}:`, responseData);
+      }
+
       if (response.status === 401 && typeof unauthorizedHandler === 'function') {
         unauthorizedHandler(responseData);
       }
+
       const serverMessage = Array.isArray(responseData?.message)
         ? responseData.message.join('; ')
         : responseData?.message || `HTTP error! status: ${response.status}`;
@@ -62,7 +68,9 @@ export const apiCall = async (endpoint, options = {}) => {
 
     return responseData;
   } catch (error) {
-    console.error('Erro na requisição:', error.message);
+    if (error.status !== 403) {
+      console.error('Erro na requisição:', error.message);
+    }
     throw error;
   }
 };

@@ -24,6 +24,31 @@ export async function setAuthSession(token, user) {
   }
 }
 
+function parseJwt(token) {
+  try {
+    if (!token || typeof token !== 'string') return null;
+    const parts = token.split('.');
+    if (parts.length < 2) return null;
+    let base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (base64.length % 4) {
+      base64 += '=';
+    }
+    const raw = typeof atob === 'function' ? atob(base64) : '';
+    let result = '';
+    for (let i = 0; i < raw.length; i++) {
+      result += '%' + ('00' + raw.charCodeAt(i).toString(16)).slice(-2);
+    }
+    return JSON.parse(decodeURIComponent(result));
+  } catch (e) {
+    try {
+      const raw = typeof atob === 'function' ? atob(token.split('.')[1]) : '';
+      return JSON.parse(raw);
+    } catch (e2) {
+      return null;
+    }
+  }
+}
+
 /**
  * Recupera a sessão gravada no SecureStore.
  * @returns {Promise<{token: string, user: object|null}|null>}
@@ -43,6 +68,17 @@ export async function getAuthSession() {
       } catch (parseError) {
         console.warn('[Storage] Erro ao deserializar usuário:', parseError);
       }
+    }
+
+    // Se o user gravado não tiver id ou role, extrai do payload do JWT
+    const jwtPayload = parseJwt(token);
+    if (jwtPayload) {
+      user = {
+        id: jwtPayload.sub,
+        email: jwtPayload.email,
+        role: jwtPayload.role ? String(jwtPayload.role).toUpperCase() : undefined,
+        ...(user || {}),
+      };
     }
 
     return { token, user };

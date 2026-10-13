@@ -12,6 +12,8 @@ import {
 } from '../database/repositories';
 import * as api from '../services/api';
 
+import { storage } from '../services';
+
 let isSyncing = false;
 const syncListeners = new Set();
 
@@ -93,20 +95,36 @@ export const syncEngine = {
       console.warn('[SyncEngine Pull] Erro ao sincronizar clientes:', err.message);
     }
 
-    // 2. Usuários (se tiver permissão)
+    // 2. Usuários: ADMIN lista todos; ENGINEER sincroniza apenas seu próprio perfil
     try {
-      const usersData = await api.users.getAll();
-      if (Array.isArray(usersData)) {
-        for (const u of usersData) {
-          await userRepository.upsertFromServer(u);
+      const session = await storage.getAuthSession();
+      const currentUser = session?.user;
+      const isAdmin = currentUser?.role === 'ADMIN';
+
+      if (isAdmin) {
+        const usersData = await api.users.getAll();
+        if (Array.isArray(usersData)) {
+          for (const u of usersData) {
+            await userRepository.upsertFromServer(u);
+          }
+          const serverIds = usersData.map((u) => u.id).filter(Boolean);
+          await userRepository.pruneDeleted(serverIds);
+          stats.users = usersData.length;
         }
-        const serverIds = usersData.map((u) => u.id).filter(Boolean);
-        await userRepository.pruneDeleted(serverIds);
-        stats.users = usersData.length;
+      } else if (currentUser?.id) {
+        // Engenheiro sincroniza apenas o próprio perfil para respeitar regras do backend
+        try {
+          const profile = await api.users.getById(currentUser.id);
+          if (profile && profile.id) {
+            await userRepository.upsertFromServer(profile);
+            stats.users = 1;
+          }
+        } catch (profileErr) {
+          console.log('[SyncEngine Pull] Perfil local mantido:', profileErr.message);
+        }
       }
     } catch (err) {
-      // Engenheiro pode não ter permissão para listar todos os usuários
-      console.log('[SyncEngine Pull] Usuários não listados ou sem permissão:', err.message);
+      console.log('[SyncEngine Pull] Usuários não sincronizados:', err.message);
     }
 
     // 3. Projetos

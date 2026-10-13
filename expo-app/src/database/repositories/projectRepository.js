@@ -6,9 +6,9 @@ export const projectRepository = {
   /**
    * Retorna todos os projetos ativos com dados do cliente e engenheiro
    */
-  async getAll() {
+  async getAll(userId = null) {
     const db = await getDatabase();
-    const rows = await db.getAllAsync(`
+    let query = `
       SELECT 
         p.*,
         c.name as customer_name,
@@ -19,8 +19,15 @@ export const projectRepository = {
       LEFT JOIN customers c ON p.customer_id = c.id AND c._sync_status != 'pending_delete'
       LEFT JOIN users u ON p.user_id = u.id AND u._sync_status != 'pending_delete'
       WHERE p._sync_status != 'pending_delete'
-      ORDER BY p.start_date DESC
-    `);
+    `;
+    const params = [];
+    if (userId) {
+      query += ` AND p.user_id = ?`;
+      params.push(userId);
+    }
+    query += ` ORDER BY p.start_date DESC`;
+
+    const rows = await db.getAllAsync(query, params);
 
     return rows.map((r) => ({
       ...r,

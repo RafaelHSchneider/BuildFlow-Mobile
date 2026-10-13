@@ -2,21 +2,63 @@ import { useState, useEffect } from 'react';
 import { View, ActivityIndicator, StyleSheet, BackHandler } from 'react-native';
 import { useAuth, useSync } from '../hooks';
 import Login from '../../screens/Login';
+
+// Telas do Módulo Admin
 import Dashboard from '../../screens/Dashboard';
 import Projetos from '../../screens/Projetos';
-import ProjetoDetalhe from '../../screens/ProjetoDetalhe';
 import Clientes from '../../screens/Clientes';
 import Usuarios from '../../screens/Usuarios';
 import Materiais from '../../screens/Materiais';
+
+// Telas do Módulo Engenheiro
+import EngineerDashboard from '../../screens/engineer/EngineerDashboard';
+import EngineerObras from '../../screens/engineer/EngineerObras';
+import EngineerMateriais from '../../screens/engineer/EngineerMateriais';
+import EngineerClientes from '../../screens/engineer/EngineerClientes';
+import EngineerPerfil from '../../screens/engineer/EngineerPerfil';
+
+// Telas Compartilhadas (Operacional da Obra)
+import ProjetoDetalhe from '../../screens/ProjetoDetalhe';
+
 import Sidebar from '../../components/Sidebar';
 import SyncStatusBar from '../../components/SyncStatusBar';
 
 export default function RootNavigator() {
-  const { isLoggedIn, isInitializing, logout } = useAuth();
+  const { isLoggedIn, isInitializing, logout, role, activeModule } = useAuth();
   const { syncNow } = useSync();
+
+  const isEngineer = activeModule === 'engineer' || role === 'ENGINEER';
+
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [currentRoute, setCurrentRoute] = useState('Dashboard');
+  const [currentRoute, setCurrentRoute] = useState(
+    role === 'ENGINEER' ? 'EngineerDashboard' : 'Dashboard'
+  );
   const [selectedProjeto, setSelectedProjeto] = useState(null);
+
+  // Ajusta a rota padrão quando o perfil ou módulo mudar
+  useEffect(() => {
+    if (isLoggedIn) {
+      if (isEngineer) {
+        if (
+          currentRoute === 'Dashboard' ||
+          currentRoute === 'Projetos' ||
+          currentRoute === 'Materiais' ||
+          currentRoute === 'Usuarios'
+        ) {
+          setCurrentRoute('EngineerDashboard');
+        }
+      } else {
+        if (
+          currentRoute === 'EngineerDashboard' ||
+          currentRoute === 'EngineerObras' ||
+          currentRoute === 'EngineerMateriais' ||
+          currentRoute === 'EngineerPerfil'
+        ) {
+          setCurrentRoute('Dashboard');
+        }
+      }
+    }
+  }, [isLoggedIn, isEngineer, currentRoute]);
 
   // Dispara sincronização inicial ao realizar login
   useEffect(() => {
@@ -34,11 +76,12 @@ export default function RootNavigator() {
       }
       if (currentRoute === 'ProjetoDetalhe') {
         setSelectedProjeto(null);
-        setCurrentRoute('Projetos');
+        setCurrentRoute(isEngineer ? 'EngineerObras' : 'Projetos');
         return true;
       }
-      if (currentRoute !== 'Dashboard') {
-        setCurrentRoute('Dashboard');
+      const homeRoute = isEngineer ? 'EngineerDashboard' : 'Dashboard';
+      if (currentRoute !== homeRoute) {
+        setCurrentRoute(homeRoute);
         return true;
       }
       return false;
@@ -50,7 +93,7 @@ export default function RootNavigator() {
     );
 
     return () => backSubscription.remove();
-  }, [sidebarOpen, currentRoute]);
+  }, [sidebarOpen, currentRoute, isEngineer]);
 
   if (isInitializing) {
     return (
@@ -65,6 +108,25 @@ export default function RootNavigator() {
   }
 
   const handleNavigate = (route) => {
+    // Validação de segurança: Engenheiro não acessa rotas restritas do admin no backend
+    if (role === 'ENGINEER') {
+      if (route === 'Usuarios' || route === 'Dashboard') {
+        setCurrentRoute('EngineerDashboard');
+        setSidebarOpen(false);
+        return;
+      }
+      if (route === 'Materiais') {
+        setCurrentRoute('EngineerMateriais');
+        setSidebarOpen(false);
+        return;
+      }
+      if (route === 'Projetos') {
+        setCurrentRoute('EngineerObras');
+        setSidebarOpen(false);
+        return;
+      }
+    }
+
     setCurrentRoute(route);
     setSidebarOpen(false);
   };
@@ -72,11 +134,53 @@ export default function RootNavigator() {
   const handleLogout = () => {
     setSidebarOpen(false);
     logout();
-    setCurrentRoute('Dashboard');
+    setCurrentRoute(role === 'ENGINEER' ? 'EngineerDashboard' : 'Dashboard');
   };
 
   const renderScreen = () => {
     switch (currentRoute) {
+      // Rotas do Módulo do Engenheiro
+      case 'EngineerDashboard':
+        return (
+          <EngineerDashboard
+            onMenuPress={() => setSidebarOpen(true)}
+            onNavigate={handleNavigate}
+            onProjetoPress={(projeto) => {
+              setSelectedProjeto(projeto);
+              setCurrentRoute('ProjetoDetalhe');
+            }}
+          />
+        );
+      case 'EngineerObras':
+        return (
+          <EngineerObras
+            onMenuPress={() => setSidebarOpen(true)}
+            onProjetoPress={(projeto) => {
+              setSelectedProjeto(projeto);
+              setCurrentRoute('ProjetoDetalhe');
+            }}
+          />
+        );
+      case 'EngineerMateriais':
+        return (
+          <EngineerMateriais
+            onMenuPress={() => setSidebarOpen(true)}
+          />
+        );
+      case 'EngineerClientes':
+        return (
+          <EngineerClientes
+            onMenuPress={() => setSidebarOpen(true)}
+          />
+        );
+      case 'EngineerPerfil':
+        return (
+          <EngineerPerfil
+            onMenuPress={() => setSidebarOpen(true)}
+          />
+        );
+
+      // Rotas do Módulo Administrativo
       case 'Dashboard':
         return (
           <Dashboard
@@ -90,16 +194,6 @@ export default function RootNavigator() {
             onProjetoPress={(projeto) => {
               setSelectedProjeto(projeto);
               setCurrentRoute('ProjetoDetalhe');
-            }}
-          />
-        );
-      case 'ProjetoDetalhe':
-        return (
-          <ProjetoDetalhe
-            projeto={selectedProjeto}
-            onBackPress={() => {
-              setSelectedProjeto(null);
-              setCurrentRoute('Projetos');
             }}
           />
         );
@@ -121,8 +215,30 @@ export default function RootNavigator() {
             onMenuPress={() => setSidebarOpen(true)}
           />
         );
-      default:
+
+      // Tela Compartilhada (Diário Operacional da Obra)
+      case 'ProjetoDetalhe':
         return (
+          <ProjetoDetalhe
+            projeto={selectedProjeto}
+            onBackPress={() => {
+              setSelectedProjeto(null);
+              setCurrentRoute(isEngineer ? 'EngineerObras' : 'Projetos');
+            }}
+          />
+        );
+
+      default:
+        return isEngineer ? (
+          <EngineerDashboard
+            onMenuPress={() => setSidebarOpen(true)}
+            onNavigate={handleNavigate}
+            onProjetoPress={(projeto) => {
+              setSelectedProjeto(projeto);
+              setCurrentRoute('ProjetoDetalhe');
+            }}
+          />
+        ) : (
           <Dashboard
             onMenuPress={() => setSidebarOpen(true)}
           />

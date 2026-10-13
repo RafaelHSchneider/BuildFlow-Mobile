@@ -11,6 +11,19 @@ export const expenseRepository = {
     );
   },
 
+  async getExpensesForUser(userId) {
+    const db = await getDatabase();
+    return await db.getAllAsync(`
+      SELECT e.*, pr.name as project_name, pr.id as project_id
+      FROM expenses e
+      JOIN tasks t ON e.task_id = t.id AND t._sync_status != 'pending_delete'
+      JOIN phases ph ON t.phase_id = ph.id AND ph._sync_status != 'pending_delete'
+      JOIN projects pr ON ph.project_id = pr.id AND pr._sync_status != 'pending_delete'
+      WHERE pr.user_id = ? AND e._sync_status != 'pending_delete'
+      ORDER BY e.expense_date DESC
+    `, [userId]);
+  },
+
   async getByProject(projectId) {
     const db = await getDatabase();
     const rows = await db.getAllAsync(`
