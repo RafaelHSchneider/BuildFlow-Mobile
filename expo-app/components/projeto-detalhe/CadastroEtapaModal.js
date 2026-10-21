@@ -10,6 +10,13 @@ import {
   Alert,
 } from 'react-native';
 import AppIcon from '../common/AppIcon';
+import {
+  validateRequired,
+  validateDateBR,
+  formatDateBR,
+  parseDateBRToISO,
+  getTodayDateBR,
+} from '../../src/utils/validation';
 
 const STATUS_OPTIONS = [
   { value: 'PENDING', label: 'Pendente' },
@@ -18,19 +25,11 @@ const STATUS_OPTIONS = [
 ];
 
 export default function CadastroEtapaModal({ visible, onClose, onSave }) {
-  const getTodayDate = () => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
-
   const [formData, setFormData] = useState({
     name: '',
     description: '',
     status: 'PENDING',
-    start_date: getTodayDate(),
+    start_date: getTodayDateBR(),
     completion_date: '',
   });
 
@@ -46,7 +45,7 @@ export default function CadastroEtapaModal({ visible, onClose, onSave }) {
       name: '',
       description: '',
       status: 'PENDING',
-      start_date: getTodayDate(),
+      start_date: getTodayDateBR(),
       completion_date: '',
     });
   };
@@ -57,17 +56,38 @@ export default function CadastroEtapaModal({ visible, onClose, onSave }) {
   };
 
   const handleSave = () => {
-    if (!formData.name.trim()) {
-      Alert.alert('Atenção', 'Informe o nome da etapa');
+    const nameVal = validateRequired(formData.name, 'Nome da etapa');
+    if (!nameVal.isValid) {
+      Alert.alert('Atenção', nameVal.message);
       return;
+    }
+
+    let startISO = null;
+    if (formData.start_date) {
+      const startVal = validateDateBR(formData.start_date, { required: false, fieldName: 'Data de início' });
+      if (!startVal.isValid) {
+        Alert.alert('Atenção', startVal.message);
+        return;
+      }
+      startISO = startVal.iso || parseDateBRToISO(formData.start_date);
+    }
+
+    let compISO = null;
+    if (formData.completion_date) {
+      const compVal = validateDateBR(formData.completion_date, { required: false, fieldName: 'Previsão / conclusão' });
+      if (!compVal.isValid) {
+        Alert.alert('Atenção', compVal.message);
+        return;
+      }
+      compISO = compVal.iso || parseDateBRToISO(formData.completion_date);
     }
 
     const payload = {
       name: formData.name.trim(),
       description: formData.description.trim() || null,
       status: formData.status,
-      start_date: formData.start_date.trim() || null,
-      completion_date: formData.completion_date.trim() || null,
+      start_date: startISO,
+      completion_date: compISO,
     };
 
     onSave(payload);
@@ -135,13 +155,15 @@ export default function CadastroEtapaModal({ visible, onClose, onSave }) {
           {/* Datas */}
           <View style={styles.row}>
             <View style={[styles.fieldContainer, { flex: 1, marginRight: 8 }]}>
-              <Text style={styles.label}>DATA DE INÍCIO</Text>
+              <Text style={styles.label}>DATA DE INÍCIO (DD/MM/AAAA)</Text>
               <TextInput
                 style={styles.input}
-                placeholder="AAAA-MM-DD"
+                placeholder="DD/MM/AAAA"
                 placeholderTextColor="#999"
+                keyboardType="numeric"
+                maxLength={10}
                 value={formData.start_date}
-                onChangeText={(val) => handleInputChange('start_date', val)}
+                onChangeText={(val) => handleInputChange('start_date', formatDateBR(val))}
               />
             </View>
 
@@ -149,10 +171,12 @@ export default function CadastroEtapaModal({ visible, onClose, onSave }) {
               <Text style={styles.label}>PREVISÃO / CONCLUSÃO</Text>
               <TextInput
                 style={styles.input}
-                placeholder="AAAA-MM-DD"
+                placeholder="DD/MM/AAAA"
                 placeholderTextColor="#999"
+                keyboardType="numeric"
+                maxLength={10}
                 value={formData.completion_date}
-                onChangeText={(val) => handleInputChange('completion_date', val)}
+                onChangeText={(val) => handleInputChange('completion_date', formatDateBR(val))}
               />
             </View>
           </View>

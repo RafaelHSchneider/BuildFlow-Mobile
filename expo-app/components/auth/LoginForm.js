@@ -9,6 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import AppIcon from '../common/AppIcon';
+import { validateEmail } from '../../src/utils/validation';
 
 export default function LoginForm({ onLogin, loading, error, onDismissError }) {
   const [email, setEmail] = useState('');
@@ -16,11 +17,18 @@ export default function LoginForm({ onLogin, loading, error, onDismissError }) {
   const [mostrarSenha, setMostrarSenha] = useState(false);
 
   const handleLogin = () => {
-    if (email && senha) {
-      onLogin(email, senha);
-    } else {
-      Alert.alert('Erro', 'Por favor, preencha todos os campos');
+    const emailVal = validateEmail(email, { required: true });
+    if (!emailVal.isValid) {
+      Alert.alert('Atenção', emailVal.message);
+      return;
     }
+
+    if (!senha.trim()) {
+      Alert.alert('Atenção', 'Por favor, informe sua senha.');
+      return;
+    }
+
+    onLogin(email.trim(), senha);
   };
 
   return (
@@ -54,6 +62,8 @@ export default function LoginForm({ onLogin, loading, error, onDismissError }) {
             onChangeText={setEmail}
             editable={!loading}
             keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
           />
         </View>
       </View>

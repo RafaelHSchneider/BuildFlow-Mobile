@@ -10,6 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import AppIcon from '../common/AppIcon';
+import { validateRequired, validatePositiveNumber } from '../../src/utils/validation';
 
 const UNIT_OPTIONS = [
   { value: 'UNIT', label: 'Unidade (un)' },
@@ -49,22 +50,30 @@ export default function CadastroMaterialModal({ visible, onClose, onSave }) {
   };
 
   const handleSave = () => {
-    if (!formData.name.trim()) {
-      Alert.alert('Atenção', 'O nome do material é obrigatório');
+    const nameVal = validateRequired(formData.name, 'Nome do material');
+    if (!nameVal.isValid) {
+      Alert.alert('Atenção', nameVal.message);
       return;
     }
 
     let precoNum = 0;
     if (formData.unit_price) {
-      const sanitized = String(formData.unit_price)
-        .replace(/\./g, '')
-        .replace(',', '.');
-      precoNum = parseFloat(sanitized) || 0;
+      const priceVal = validatePositiveNumber(formData.unit_price, 'Preço unitário');
+      if (!priceVal.isValid) {
+        Alert.alert('Atenção', priceVal.message);
+        return;
+      }
+      precoNum = priceVal.parsed;
     }
 
     let qtdNum = 0;
     if (formData.current_quantity) {
-      qtdNum = parseInt(formData.current_quantity, 10) || 0;
+      const qtyVal = validatePositiveNumber(formData.current_quantity, 'Quantidade em estoque');
+      if (!qtyVal.isValid) {
+        Alert.alert('Atenção', qtyVal.message);
+        return;
+      }
+      qtdNum = Math.floor(qtyVal.parsed);
     }
 
     const payload = {

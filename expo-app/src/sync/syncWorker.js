@@ -41,6 +41,19 @@ const sanitizeCustomer = (payload) => {
   return clean;
 };
 
+const toSafeISOString = (dateVal) => {
+  if (!dateVal) return undefined;
+  const str = String(dateVal).trim();
+  const matchBR = str.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (matchBR) {
+    const [, d, m, y] = matchBR;
+    const dt = new Date(parseInt(y, 10), parseInt(m, 10) - 1, parseInt(d, 10));
+    return isNaN(dt.getTime()) ? undefined : dt.toISOString();
+  }
+  const dt = new Date(str);
+  return isNaN(dt.getTime()) ? undefined : dt.toISOString();
+};
+
 const sanitizeProject = (payload) => {
   const clean = {};
   if (payload.name !== undefined) clean.name = String(payload.name).trim();
@@ -48,9 +61,9 @@ const sanitizeProject = (payload) => {
     clean.description = String(payload.description).trim();
   }
   if (payload.status !== undefined) clean.status = payload.status;
-  if (payload.start_date !== undefined) clean.start_date = new Date(payload.start_date).toISOString();
-  if (payload.estimated_date) clean.estimated_date = new Date(payload.estimated_date).toISOString();
-  if (payload.completion_date) clean.completion_date = new Date(payload.completion_date).toISOString();
+  if (payload.start_date !== undefined) clean.start_date = toSafeISOString(payload.start_date);
+  if (payload.estimated_date) clean.estimated_date = toSafeISOString(payload.estimated_date);
+  if (payload.completion_date) clean.completion_date = toSafeISOString(payload.completion_date);
   if (payload.address) clean.address = String(payload.address).trim();
   if (payload.city) clean.city = String(payload.city).trim();
   if (payload.zip_code) clean.zip_code = String(payload.zip_code).trim();
@@ -67,9 +80,9 @@ const sanitizePhase = (payload) => {
     clean.description = String(payload.description).trim();
   }
   if (payload.status !== undefined) clean.status = payload.status;
-  if (payload.start_date) clean.start_date = new Date(payload.start_date).toISOString();
+  if (payload.start_date) clean.start_date = toSafeISOString(payload.start_date);
   if (payload.completion_date) {
-    clean.completion_date = new Date(payload.completion_date).toISOString();
+    clean.completion_date = toSafeISOString(payload.completion_date);
   } else if (payload.completion_date === null) {
     clean.completion_date = null;
   }
@@ -83,9 +96,9 @@ const sanitizeTask = (payload) => {
   if (payload.description !== undefined && payload.description !== null) {
     clean.description = String(payload.description).trim();
   }
-  if (payload.estimated_date) clean.estimated_date = new Date(payload.estimated_date).toISOString();
+  if (payload.estimated_date) clean.estimated_date = toSafeISOString(payload.estimated_date);
   if (payload.completion_date) {
-    clean.completion_date = new Date(payload.completion_date).toISOString();
+    clean.completion_date = toSafeISOString(payload.completion_date);
   } else if (payload.completion_date === null) {
     clean.completion_date = null;
   }
@@ -99,7 +112,7 @@ const sanitizeExpense = (payload) => {
     clean.description = String(payload.description).trim();
   }
   if (payload.expense_date !== undefined) {
-    clean.expense_date = new Date(payload.expense_date).toISOString();
+    clean.expense_date = toSafeISOString(payload.expense_date);
   }
   if (payload.type !== undefined) {
     clean.type = payload.type;

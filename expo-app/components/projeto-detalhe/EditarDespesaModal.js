@@ -10,6 +10,12 @@ import {
   Alert,
 } from 'react-native';
 import AppIcon from '../common/AppIcon';
+import {
+  validateDateBR,
+  formatDateBR,
+  formatISOToDateBR,
+  parseDateBRToISO,
+} from '../../src/utils/validation';
 
 const formatCurrency = (val) => {
   const num = Number(val) || 0;
@@ -32,8 +38,7 @@ export default function EditarDespesaModal({
   useEffect(() => {
     if (despesa && visible) {
       setDescription(despesa.description || '');
-      const rawDate = despesa.expense_date ? despesa.expense_date.split('T')[0] : '';
-      setExpenseDate(rawDate);
+      setExpenseDate(formatISOToDateBR(despesa.expense_date || ''));
       setValue(despesa.value !== undefined ? String(despesa.value) : '');
     }
   }, [despesa, visible]);
@@ -43,8 +48,9 @@ export default function EditarDespesaModal({
   const isMaterial = despesa.type === 'MATERIAL';
 
   const handleSave = () => {
-    if (!expenseDate.trim()) {
-      Alert.alert('Atenção', 'Informe a data da despesa');
+    const dateVal = validateDateBR(expenseDate, { required: true, fieldName: 'Data da despesa' });
+    if (!dateVal.isValid) {
+      Alert.alert('Atenção', dateVal.message);
       return;
     }
 
@@ -60,7 +66,7 @@ export default function EditarDespesaModal({
 
     const payload = {
       description: description.trim() || null,
-      expense_date: expenseDate.trim(),
+      expense_date: dateVal.iso || parseDateBRToISO(expenseDate),
       value: parsedValue,
     };
 
@@ -143,12 +149,14 @@ export default function EditarDespesaModal({
 
             {/* Data da Despesa */}
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>DATA DA DESPESA (AAAA-MM-DD) *</Text>
+              <Text style={styles.fieldLabel}>DATA DA DESPESA (DD/MM/AAAA) *</Text>
               <TextInput
                 style={styles.input}
-                placeholder="AAAA-MM-DD"
+                placeholder="DD/MM/AAAA"
+                keyboardType="numeric"
+                maxLength={10}
                 value={expenseDate}
-                onChangeText={setExpenseDate}
+                onChangeText={(val) => setExpenseDate(formatDateBR(val))}
               />
             </View>
 

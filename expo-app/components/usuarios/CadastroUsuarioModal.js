@@ -10,6 +10,12 @@ import {
   Alert,
 } from 'react-native';
 import AppIcon from '../common/AppIcon';
+import {
+  formatPhone,
+  validatePhone,
+  validateEmail,
+  validateRequired,
+} from '../../src/utils/validation';
 
 export default function CadastroUsuarioModal({ visible, onClose, onSave }) {
   const [formData, setFormData] = useState({
@@ -22,11 +28,38 @@ export default function CadastroUsuarioModal({ visible, onClose, onSave }) {
   });
 
   const handleSave = () => {
-    if (!formData.name || !formData.email || !formData.password) {
-      Alert.alert('Erro', 'Nome, email e senha são obrigatórios');
+    const nameVal = validateRequired(formData.name, 'Nome Completo');
+    if (!nameVal.isValid) {
+      Alert.alert('Atenção', nameVal.message);
       return;
     }
-    onSave(formData);
+
+    const emailVal = validateEmail(formData.email, { required: true });
+    if (!emailVal.isValid) {
+      Alert.alert('Atenção', emailVal.message);
+      return;
+    }
+
+    const passVal = validateRequired(formData.password, 'Senha', 6);
+    if (!passVal.isValid) {
+      Alert.alert('Atenção', passVal.message);
+      return;
+    }
+
+    const phoneVal = validatePhone(formData.phone, { required: false });
+    if (!phoneVal.isValid) {
+      Alert.alert('Atenção', phoneVal.message);
+      return;
+    }
+
+    onSave({
+      name: formData.name.trim(),
+      email: formData.email.trim(),
+      password: formData.password,
+      crea: formData.crea.trim(),
+      phone: formData.phone.trim(),
+      role: formData.role,
+    });
     resetForm();
   };
 
@@ -87,6 +120,8 @@ export default function CadastroUsuarioModal({ visible, onClose, onSave }) {
               style={styles.input}
               placeholder="seu.email@empresa.com.br"
               keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
               value={formData.email}
               onChangeText={(value) => handleInputChange('email', value)}
             />
@@ -94,7 +129,7 @@ export default function CadastroUsuarioModal({ visible, onClose, onSave }) {
 
           {/* Senha */}
           <View style={styles.fieldContainer}>
-            <Text style={styles.label}>Senha</Text>
+            <Text style={styles.label}>Senha (mínimo 6 caracteres)</Text>
             <TextInput
               style={styles.input}
               placeholder="Digite uma senha"
@@ -122,8 +157,9 @@ export default function CadastroUsuarioModal({ visible, onClose, onSave }) {
               style={styles.input}
               placeholder="(11) 99999-9999"
               keyboardType="phone-pad"
+              maxLength={15}
               value={formData.phone}
-              onChangeText={(value) => handleInputChange('phone', value)}
+              onChangeText={(value) => handleInputChange('phone', formatPhone(value))}
             />
           </View>
 

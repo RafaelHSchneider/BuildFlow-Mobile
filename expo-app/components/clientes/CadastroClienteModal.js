@@ -12,6 +12,17 @@ import {
 } from 'react-native';
 import AppIcon from '../common/AppIcon';
 import { buscarEnderecoPorCep } from '../../services/cep';
+import {
+  formatCPF,
+  formatPhone,
+  formatCEP,
+  validateCPF,
+  validatePhone,
+  validateCEP,
+  validateEmail,
+  validateUF,
+  validateRequired,
+} from '../../src/utils/validation';
 
 export default function CadastroClienteModal({ visible, onClose, onSave }) {
   const [formData, setFormData] = useState({
@@ -31,8 +42,9 @@ export default function CadastroClienteModal({ visible, onClose, onSave }) {
   const [loadingCep, setLoadingCep] = useState(false);
 
   const handleBuscaCep = async () => {
-    if (!formData.cep || formData.cep.length < 8) {
-      Alert.alert('Erro', 'Digite um CEP válido (8 dígitos)');
+    const cepVal = validateCEP(formData.cep, { required: true });
+    if (!cepVal.isValid) {
+      Alert.alert('Atenção', cepVal.message);
       return;
     }
 
@@ -41,22 +53,53 @@ export default function CadastroClienteModal({ visible, onClose, onSave }) {
       const endereco = await buscarEnderecoPorCep(formData.cep);
       setFormData((prev) => ({
         ...prev,
-        street: endereco.rua,
-        neighborhood: endereco.bairro,
-        city: endereco.cidade,
-        state: endereco.estado,
+        street: endereco.rua || prev.street,
+        neighborhood: endereco.bairro || prev.neighborhood,
+        city: endereco.cidade || prev.city,
+        state: endereco.estado || prev.state,
       }));
       Alert.alert('Sucesso', 'Endereço preenchido automaticamente');
     } catch (error) {
-      Alert.alert('Erro', error.message);
+      Alert.alert('Erro ao buscar CEP', error.message || 'CEP não encontrado');
     } finally {
       setLoadingCep(false);
     }
   };
 
   const handleSave = () => {
-    if (!formData.name || !formData.email || !formData.cpf) {
-      Alert.alert('Erro', 'Nome, email e CPF são obrigatórios');
+    const nameVal = validateRequired(formData.name, 'Nome Completo');
+    if (!nameVal.isValid) {
+      Alert.alert('Atenção', nameVal.message);
+      return;
+    }
+
+    const cpfVal = validateCPF(formData.cpf, { required: true });
+    if (!cpfVal.isValid) {
+      Alert.alert('Atenção', cpfVal.message);
+      return;
+    }
+
+    const emailVal = validateEmail(formData.email, { required: true });
+    if (!emailVal.isValid) {
+      Alert.alert('Atenção', emailVal.message);
+      return;
+    }
+
+    const phoneVal = validatePhone(formData.phone, { required: false });
+    if (!phoneVal.isValid) {
+      Alert.alert('Atenção', phoneVal.message);
+      return;
+    }
+
+    const cepVal = validateCEP(formData.cep, { required: false });
+    if (!cepVal.isValid) {
+      Alert.alert('Atenção', cepVal.message);
+      return;
+    }
+
+    const stateVal = validateUF(formData.state, { required: false });
+    if (!stateVal.isValid) {
+      Alert.alert('Atenção', stateVal.message);
       return;
     }
 
@@ -66,15 +109,15 @@ export default function CadastroClienteModal({ visible, onClose, onSave }) {
       complement: formData.complement || '',
       neighborhood: formData.neighborhood || '',
       city: formData.city || '',
-      state: formData.state || '',
+      state: formData.state ? formData.state.toUpperCase() : '',
       cep: formData.cep || '',
     };
 
     onSave({
-      name: formData.name,
-      cpf: formData.cpf,
-      email: formData.email,
-      phone: formData.phone,
+      name: formData.name.trim(),
+      cpf: formData.cpf.trim(),
+      email: formData.email.trim(),
+      phone: formData.phone.trim(),
       address: JSON.stringify(addressObj),
     });
     resetForm();
@@ -141,8 +184,10 @@ export default function CadastroClienteModal({ visible, onClose, onSave }) {
             <TextInput
               style={styles.input}
               placeholder="000.000.000-00"
+              keyboardType="numeric"
+              maxLength={14}
               value={formData.cpf}
-              onChangeText={(value) => handleInputChange('cpf', value)}
+              onChangeText={(value) => handleInputChange('cpf', formatCPF(value))}
             />
           </View>
 
@@ -153,6 +198,8 @@ export default function CadastroClienteModal({ visible, onClose, onSave }) {
               style={styles.input}
               placeholder="seu.email@empresa.com.br"
               keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
               value={formData.email}
               onChangeText={(value) => handleInputChange('email', value)}
             />
@@ -165,8 +212,9 @@ export default function CadastroClienteModal({ visible, onClose, onSave }) {
               style={styles.input}
               placeholder="(11) 99999-9999"
               keyboardType="phone-pad"
+              maxLength={15}
               value={formData.phone}
-              onChangeText={(value) => handleInputChange('phone', value)}
+              onChangeText={(value) => handleInputChange('phone', formatPhone(value))}
             />
           </View>
 
@@ -180,8 +228,9 @@ export default function CadastroClienteModal({ visible, onClose, onSave }) {
                 style={styles.cepInput}
                 placeholder="00000-000"
                 keyboardType="numeric"
+                maxLength={9}
                 value={formData.cep}
-                onChangeText={(value) => handleInputChange('cep', value)}
+                onChangeText={(value) => handleInputChange('cep', formatCEP(value))}
               />
               <TouchableOpacity
                 style={styles.buscarButton}
@@ -199,13 +248,17 @@ export default function CadastroClienteModal({ visible, onClose, onSave }) {
 
           {/* Estado */}
           <View style={styles.fieldContainer}>
-            <Text style={styles.label}>Estado</Text>
+            <Text style={styles.label}>Estado (UF)</Text>
             <TextInput
               style={styles.input}
               placeholder="SP"
               maxLength={2}
+              autoCapitalize="characters"
+              autoCorrect={false}
               value={formData.state}
-              onChangeText={(value) => handleInputChange('state', value.toUpperCase())}
+              onChangeText={(value) =>
+                handleInputChange('state', value.slice(0, 2).toUpperCase())
+              }
             />
           </View>
 

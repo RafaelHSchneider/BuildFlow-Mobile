@@ -10,6 +10,14 @@ import {
   Alert,
 } from 'react-native';
 import AppIcon from '../common/AppIcon';
+import {
+  validateRequired,
+  validateDateBR,
+  formatDateBR,
+  formatISOToDateBR,
+  parseDateBRToISO,
+  getTodayDateBR,
+} from '../../src/utils/validation';
 
 export default function EditarTarefaModal({
   visible,
@@ -44,8 +52,8 @@ export default function EditarTarefaModal({
         name: tarefa.name || tarefa.titulo || '',
         description: tarefa.description || tarefa.descricao || '',
         phase_id: tarefa.phase_id || tarefa.etapaId || null,
-        estimated_date: tarefa.estimated_date || tarefa.prazo || '',
-        completion_date: tarefa.completion_date || tarefa.dataConclucao || '',
+        estimated_date: formatISOToDateBR(tarefa.estimated_date || tarefa.prazo || ''),
+        completion_date: formatISOToDateBR(tarefa.completion_date || tarefa.dataConclucao || ''),
         isCompleted: isDone,
       });
       setSelectingPhase(false);
@@ -66,7 +74,7 @@ export default function EditarTarefaModal({
         ...prev,
         isCompleted: nextCompleted,
         completion_date: nextCompleted
-          ? prev.completion_date || getTodayDate()
+          ? prev.completion_date || getTodayDateBR()
           : '',
       };
     });
@@ -77,8 +85,9 @@ export default function EditarTarefaModal({
   };
 
   const handleSave = () => {
-    if (!formData.name.trim()) {
-      Alert.alert('Atenção', 'Informe o título da tarefa');
+    const nameVal = validateRequired(formData.name, 'Título da tarefa');
+    if (!nameVal.isValid) {
+      Alert.alert('Atenção', nameVal.message);
       return;
     }
 
@@ -87,14 +96,34 @@ export default function EditarTarefaModal({
       return;
     }
 
+    let estISO = null;
+    if (formData.estimated_date) {
+      const estVal = validateDateBR(formData.estimated_date, { required: false, fieldName: 'Prazo estimado' });
+      if (!estVal.isValid) {
+        Alert.alert('Atenção', estVal.message);
+        return;
+      }
+      estISO = estVal.iso || parseDateBRToISO(formData.estimated_date);
+    }
+
+    let compISO = null;
+    if (formData.isCompleted && formData.completion_date) {
+      const compVal = validateDateBR(formData.completion_date, { required: false, fieldName: 'Data de conclusão' });
+      if (!compVal.isValid) {
+        Alert.alert('Atenção', compVal.message);
+        return;
+      }
+      compISO = compVal.iso || parseDateBRToISO(formData.completion_date);
+    } else if (formData.isCompleted) {
+      compISO = parseDateBRToISO(getTodayDateBR());
+    }
+
     const payload = {
       name: formData.name.trim(),
       description: formData.description.trim() || null,
       phase_id: Number(formData.phase_id),
-      estimated_date: formData.estimated_date.trim() || null,
-      completion_date: formData.isCompleted
-        ? formData.completion_date.trim() || getTodayDate()
-        : null,
+      estimated_date: estISO,
+      completion_date: compISO,
     };
 
     onSave(tarefa.id, payload);
@@ -205,13 +234,15 @@ export default function EditarTarefaModal({
 
           {/* Prazo Estimado */}
           <View style={styles.fieldContainer}>
-            <Text style={styles.label}>PRAZO DE CONCLUSÃO ESTIMADO</Text>
+            <Text style={styles.label}>PRAZO DE CONCLUSÃO ESTIMADO (DD/MM/AAAA)</Text>
             <TextInput
               style={styles.input}
-              placeholder="AAAA-MM-DD"
+              placeholder="DD/MM/AAAA"
               placeholderTextColor="#999"
+              keyboardType="numeric"
+              maxLength={10}
               value={formData.estimated_date}
-              onChangeText={(val) => handleInputChange('estimated_date', val)}
+              onChangeText={(val) => handleInputChange('estimated_date', formatDateBR(val))}
             />
           </View>
 
@@ -236,13 +267,15 @@ export default function EditarTarefaModal({
           {/* Data de Conclusão (se concluída) */}
           {formData.isCompleted && (
             <View style={styles.fieldContainer}>
-              <Text style={styles.label}>DATA DA CONCLUSÃO</Text>
+              <Text style={styles.label}>DATA DA CONCLUSÃO (DD/MM/AAAA)</Text>
               <TextInput
                 style={styles.input}
-                placeholder="AAAA-MM-DD"
+                placeholder="DD/MM/AAAA"
                 placeholderTextColor="#999"
+                keyboardType="numeric"
+                maxLength={10}
                 value={formData.completion_date}
-                onChangeText={(val) => handleInputChange('completion_date', val)}
+                onChangeText={(val) => handleInputChange('completion_date', formatDateBR(val))}
               />
             </View>
           )}

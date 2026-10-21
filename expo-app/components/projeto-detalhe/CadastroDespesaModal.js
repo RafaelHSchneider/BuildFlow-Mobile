@@ -10,6 +10,12 @@ import {
   Alert,
 } from 'react-native';
 import AppIcon from '../common/AppIcon';
+import {
+  validateDateBR,
+  formatDateBR,
+  parseDateBRToISO,
+  getTodayDateBR,
+} from '../../src/utils/validation';
 
 const EXPENSE_TYPES = [
   { value: 'MATERIAL', label: 'Material', icon: 'cube', desc: 'Consumo de insumos e produtos' },
@@ -45,18 +51,10 @@ export default function CadastroDespesaModal({
   onClose,
   onSave,
 }) {
-  const getTodayDate = () => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
-
   const [type, setType] = useState('MATERIAL');
   const [taskId, setTaskId] = useState(null);
   const [description, setDescription] = useState('');
-  const [expenseDate, setExpenseDate] = useState(getTodayDate());
+  const [expenseDate, setExpenseDate] = useState(getTodayDateBR());
   const [manualValue, setManualValue] = useState('');
 
   // Estados específicos para MATERIAL
@@ -76,7 +74,7 @@ export default function CadastroDespesaModal({
       setType('MATERIAL');
       setTaskId(defaultTaskId);
       setDescription('');
-      setExpenseDate(getTodayDate());
+      setExpenseDate(getTodayDateBR());
       setManualValue('');
 
       const defaultMaterial = materiais.length > 0 ? materiais[0] : null;
@@ -119,10 +117,12 @@ export default function CadastroDespesaModal({
       return;
     }
 
-    if (!expenseDate.trim()) {
-      Alert.alert('Atenção', 'Informe a data da despesa');
+    const dateVal = validateDateBR(expenseDate, { required: true, fieldName: 'Data da despesa' });
+    if (!dateVal.isValid) {
+      Alert.alert('Atenção', dateVal.message);
       return;
     }
+    const finalDateISO = dateVal.iso || parseDateBRToISO(expenseDate);
 
     if (type === 'MATERIAL') {
       if (!materialId || !selectedMaterial) {
@@ -157,7 +157,7 @@ export default function CadastroDespesaModal({
         task_id: Number(taskId),
         type: 'MATERIAL',
         description: description.trim() || null,
-        expense_date: expenseDate.trim(),
+        expense_date: finalDateISO,
         value: totalValue,
         items: [
           {
@@ -185,7 +185,7 @@ export default function CadastroDespesaModal({
         task_id: Number(taskId),
         type: type,
         description: description.trim() || null,
-        expense_date: expenseDate.trim(),
+        expense_date: finalDateISO,
         value: parsedValue,
         items: [],
       };
@@ -498,12 +498,14 @@ export default function CadastroDespesaModal({
 
             {/* Data da Despesa */}
             <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>DATA DA DESPESA (AAAA-MM-DD) *</Text>
+              <Text style={styles.fieldLabel}>DATA DA DESPESA (DD/MM/AAAA) *</Text>
               <TextInput
                 style={styles.input}
-                placeholder="AAAA-MM-DD"
+                placeholder="DD/MM/AAAA"
+                keyboardType="numeric"
+                maxLength={10}
                 value={expenseDate}
-                onChangeText={setExpenseDate}
+                onChangeText={(val) => setExpenseDate(formatDateBR(val))}
               />
             </View>
 

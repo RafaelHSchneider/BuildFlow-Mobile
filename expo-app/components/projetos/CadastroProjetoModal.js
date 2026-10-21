@@ -14,17 +14,19 @@ import AppIcon from '../common/AppIcon';
 import { customerRepository, userRepository } from '../../src/database/repositories';
 import { buscarEnderecoPorCep } from '../../src/services/cep';
 import { useAuth } from '../../src/hooks';
+import {
+  formatCEP,
+  formatDateBR,
+  parseDateBRToISO,
+  getTodayDateBR,
+  validateCEP,
+  validateDateBR,
+  validateRequired,
+  validatePositiveNumber,
+} from '../../src/utils/validation';
 
 export default function CadastroProjetoModal({ visible, onClose, onSave }) {
   const { user: currentUser } = useAuth();
-
-  const getTodayDate = () => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
 
   const [formData, setFormData] = useState({
     name: '',
@@ -33,7 +35,7 @@ export default function CadastroProjetoModal({ visible, onClose, onSave }) {
     customer_id: null,
     user_id: null,
     total_value: '',
-    start_date: getTodayDate(),
+    start_date: getTodayDateBR(),
     estimated_date: '',
     zip_code: '',
     city: '',
@@ -102,15 +104,15 @@ export default function CadastroProjetoModal({ visible, onClose, onSave }) {
   };
 
   const handleBuscaCep = async () => {
-    const cepLimpo = (formData.zip_code || '').replace(/\D/g, '');
-    if (cepLimpo.length !== 8) {
-      Alert.alert('Erro', 'Digite um CEP válido com 8 dígitos');
+    const cepVal = validateCEP(formData.zip_code, { required: true });
+    if (!cepVal.isValid) {
+      Alert.alert('Atenção', cepVal.message);
       return;
     }
 
     setLoadingCep(true);
     try {
-      const endereco = await buscarEnderecoPorCep(cepLimpo);
+      const endereco = await buscarEnderecoPorCep(formData.zip_code);
       setFormData((prev) => ({
         ...prev,
         city: endereco.cidade || prev.city,
@@ -134,7 +136,7 @@ export default function CadastroProjetoModal({ visible, onClose, onSave }) {
       customer_id: null,
       user_id: currentUser?.id || (usersList[0]?.id ?? null),
       total_value: '',
-      start_date: getTodayDate(),
+      start_date: getTodayDateBR(),
       estimated_date: '',
       zip_code: '',
       city: '',
@@ -150,8 +152,9 @@ export default function CadastroProjetoModal({ visible, onClose, onSave }) {
   };
 
   const handleSave = () => {
-    if (!formData.name.trim()) {
-      Alert.alert('Atenção', 'Informe o nome do projeto/obra');
+    const nameVal = validateRequired(formData.name, 'Nome do projeto/obra');
+    if (!nameVal.isValid) {
+      Alert.alert('Atenção', nameVal.message);
       return;
     }
 
@@ -165,26 +168,53 @@ export default function CadastroProjetoModal({ visible, onClose, onSave }) {
       return;
     }
 
-    if (!formData.start_date.trim()) {
-      Alert.alert('Atenção', 'Informe a data de início da obra (AAAA-MM-DD)');
+    const startDateVal = validateDateBR(formData.start_date, {
+      required: true,
+      fieldName: 'Data de início',
+    });
+    if (!startDateVal.isValid) {
+      Alert.alert('Atenção', startDateVal.message);
       return;
+    }
+
+    let estDateISO = null;
+    if (formData.estimated_date) {
+      const estDateVal = validateDateBR(formData.estimated_date, {
+        required: false,
+        fieldName: 'Previsão de término',
+      });
+      if (!estDateVal.isValid) {
+        Alert.alert('Atenção', estDateVal.message);
+        return;
+      }
+      estDateISO = estDateVal.iso || parseDateBRToISO(formData.estimated_date);
+    }
+
+    if (formData.zip_code) {
+      const cepVal = validateCEP(formData.zip_code, { required: false });
+      if (!cepVal.isValid) {
+        Alert.alert('Atenção', cepVal.message);
+        return;
+      }
     }
 
     // Processa valor total
     let totalValueNum = 0;
     if (formData.total_value) {
-      const sanitizedVal = String(formData.total_value)
-        .replace(/\./g, '')
-        .replace(',', '.');
-      totalValueNum = parseFloat(sanitizedVal) || 0;
+      const valCheck = validatePositiveNumber(formData.total_value, 'Valor estimado');
+      if (!valCheck.isValid) {
+        Alert.alert('Atenção', valCheck.message);
+        return;
+      }
+      totalValueNum = valCheck.parsed;
     }
 
     const payload = {
       name: formData.name.trim(),
       description: formData.description.trim() || null,
       status: formData.status,
-      start_date: formData.start_date.trim(),
-      estimated_date: formData.estimated_date.trim() || null,
+      start_date: startDateVal.iso || parseDateBRToISO(formData.start_date),
+      estimated_date: estDateISO,
       completion_date: null,
       address: formData.address.trim() || null,
       city: formData.city.trim() || null,
@@ -453,13 +483,15 @@ export default function CadastroProjetoModal({ visible, onClose, onSave }) {
           {/* Datas */}
           <View style={styles.row}>
             <View style={[styles.fieldContainer, { flex: 1, marginRight: 8 }]}>
-              <Text style={styles.label}>DATA DE INÍCIO *</Text>
+              <Text style={styles.label}>DATA DE INÍCIO (DD/MM/AAAA) *</Text>
               <TextInput
                 style={styles.input}
-                placeholder="AAAA-MM-DD"
+                placeholder="DD/MM/AAAA"
                 placeholderTextColor="#999"
+                keyboardType="numeric"
+                maxLength={10}
                 value={formData.start_date}
-                onChangeText={(val) => handleInputChange('start_date', val)}
+                onChangeText={(val) => handleInputChange('start_date', formatDateBR(val))}
               />
             </View>
 
@@ -467,10 +499,12 @@ export default function CadastroProjetoModal({ visible, onClose, onSave }) {
               <Text style={styles.label}>PREVISÃO DE TÉRMINO</Text>
               <TextInput
                 style={styles.input}
-                placeholder="AAAA-MM-DD"
+                placeholder="DD/MM/AAAA"
                 placeholderTextColor="#999"
+                keyboardType="numeric"
+                maxLength={10}
                 value={formData.estimated_date}
-                onChangeText={(val) => handleInputChange('estimated_date', val)}
+                onChangeText={(val) => handleInputChange('estimated_date', formatDateBR(val))}
               />
             </View>
           </View>
@@ -502,8 +536,9 @@ export default function CadastroProjetoModal({ visible, onClose, onSave }) {
                 placeholder="00000-000"
                 placeholderTextColor="#999"
                 keyboardType="numeric"
+                maxLength={9}
                 value={formData.zip_code}
-                onChangeText={(val) => handleInputChange('zip_code', val)}
+                onChangeText={(val) => handleInputChange('zip_code', formatCEP(val))}
               />
               <TouchableOpacity
                 style={styles.buscarButton}

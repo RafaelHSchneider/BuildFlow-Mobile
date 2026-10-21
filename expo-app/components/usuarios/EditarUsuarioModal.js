@@ -10,6 +10,12 @@ import {
   Alert,
 } from 'react-native';
 import AppIcon from '../common/AppIcon';
+import {
+  formatPhone,
+  validatePhone,
+  validateEmail,
+  validateRequired,
+} from '../../src/utils/validation';
 
 export default function EditarUsuarioModal({ visible, usuario, onClose, onSave }) {
   const [formData, setFormData] = useState({
@@ -27,7 +33,7 @@ export default function EditarUsuarioModal({ visible, usuario, onClose, onSave }
         name: usuario.name || '',
         email: usuario.email || '',
         crea: usuario.crea || '',
-        phone: usuario.phone || '',
+        phone: formatPhone(usuario.phone || ''),
         role: usuario.role || 'ENGINEER',
         is_active: usuario.is_active !== undefined ? usuario.is_active : true,
       });
@@ -35,11 +41,32 @@ export default function EditarUsuarioModal({ visible, usuario, onClose, onSave }
   }, [usuario, visible]);
 
   const handleSave = () => {
-    if (!formData.name || !formData.email) {
-      Alert.alert('Erro', 'Nome e email são obrigatórios');
+    const nameVal = validateRequired(formData.name, 'Nome Completo');
+    if (!nameVal.isValid) {
+      Alert.alert('Atenção', nameVal.message);
       return;
     }
-    onSave(formData);
+
+    const emailVal = validateEmail(formData.email, { required: true });
+    if (!emailVal.isValid) {
+      Alert.alert('Atenção', emailVal.message);
+      return;
+    }
+
+    const phoneVal = validatePhone(formData.phone, { required: false });
+    if (!phoneVal.isValid) {
+      Alert.alert('Atenção', phoneVal.message);
+      return;
+    }
+
+    onSave({
+      name: formData.name.trim(),
+      email: formData.email.trim(),
+      crea: formData.crea.trim(),
+      phone: formData.phone.trim(),
+      role: formData.role,
+      is_active: formData.is_active,
+    });
   };
 
   const handleInputChange = (field, value) => {
@@ -83,6 +110,8 @@ export default function EditarUsuarioModal({ visible, usuario, onClose, onSave }
               style={styles.input}
               placeholder="seu.email@empresa.com.br"
               keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
               value={formData.email}
               onChangeText={(value) => handleInputChange('email', value)}
             />
@@ -106,8 +135,9 @@ export default function EditarUsuarioModal({ visible, usuario, onClose, onSave }
               style={styles.input}
               placeholder="(11) 99999-9999"
               keyboardType="phone-pad"
+              maxLength={15}
               value={formData.phone}
-              onChangeText={(value) => handleInputChange('phone', value)}
+              onChangeText={(value) => handleInputChange('phone', formatPhone(value))}
             />
           </View>
 

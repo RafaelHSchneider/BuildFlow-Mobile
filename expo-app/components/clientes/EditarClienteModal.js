@@ -12,6 +12,17 @@ import {
 } from 'react-native';
 import AppIcon from '../common/AppIcon';
 import { buscarEnderecoPorCep } from '../../services/cep';
+import {
+  formatCPF,
+  formatPhone,
+  formatCEP,
+  validateCPF,
+  validatePhone,
+  validateCEP,
+  validateEmail,
+  validateUF,
+  validateRequired,
+} from '../../src/utils/validation';
 
 export default function EditarClienteModal({ visible, cliente, onClose, onSave }) {
   const [formData, setFormData] = useState({
@@ -47,23 +58,24 @@ export default function EditarClienteModal({ visible, cliente, onClose, onSave }
 
       setFormData({
         nome: cliente.name || '',
-        cargo: cliente.cpf || '',
+        cargo: formatCPF(cliente.cpf || ''),
         email: cliente.email || '',
-        telefone: cliente.phone || '',
-        cep: endereco.cep || '',
+        telefone: formatPhone(cliente.phone || ''),
+        cep: formatCEP(endereco.cep || ''),
         rua: endereco.street || '',
         numero: endereco.number || '',
         complemento: endereco.complement || '',
         bairro: endereco.neighborhood || '',
         cidade: endereco.city || '',
-        estado: endereco.state || '',
+        estado: (endereco.state || '').slice(0, 2).toUpperCase(),
       });
     }
   }, [cliente, visible]);
 
   const handleBuscaCep = async () => {
-    if (!formData.cep || formData.cep.length < 8) {
-      Alert.alert('Erro', 'Digite um CEP válido (8 dígitos)');
+    const cepVal = validateCEP(formData.cep, { required: true });
+    if (!cepVal.isValid) {
+      Alert.alert('Atenção', cepVal.message);
       return;
     }
 
@@ -72,22 +84,56 @@ export default function EditarClienteModal({ visible, cliente, onClose, onSave }
       const endereco = await buscarEnderecoPorCep(formData.cep);
       setFormData((prev) => ({
         ...prev,
-        rua: endereco.rua,
-        bairro: endereco.bairro,
-        cidade: endereco.cidade,
-        estado: endereco.estado,
+        rua: endereco.rua || prev.rua,
+        bairro: endereco.bairro || prev.bairro,
+        cidade: endereco.cidade || prev.cidade,
+        estado: endereco.estado || prev.estado,
       }));
       Alert.alert('Sucesso', 'Endereço preenchido automaticamente');
     } catch (error) {
-      Alert.alert('Erro', error.message);
+      Alert.alert('Erro ao buscar CEP', error.message || 'CEP não encontrado');
     } finally {
       setLoadingCep(false);
     }
   };
 
   const handleSave = () => {
-    if (!formData.nome || !formData.email) {
-      Alert.alert('Erro', 'Nome e email são obrigatórios');
+    const nomeVal = validateRequired(formData.nome, 'Nome Completo');
+    if (!nomeVal.isValid) {
+      Alert.alert('Atenção', nomeVal.message);
+      return;
+    }
+
+    const emailVal = validateEmail(formData.email, { required: true });
+    if (!emailVal.isValid) {
+      Alert.alert('Atenção', emailVal.message);
+      return;
+    }
+
+    // Se CPF foi preenchido, valida os dígitos verificadores
+    if (formData.cargo) {
+      const cpfVal = validateCPF(formData.cargo, { required: false });
+      if (!cpfVal.isValid) {
+        Alert.alert('Atenção', cpfVal.message);
+        return;
+      }
+    }
+
+    const phoneVal = validatePhone(formData.telefone, { required: false });
+    if (!phoneVal.isValid) {
+      Alert.alert('Atenção', phoneVal.message);
+      return;
+    }
+
+    const cepVal = validateCEP(formData.cep, { required: false });
+    if (!cepVal.isValid) {
+      Alert.alert('Atenção', cepVal.message);
+      return;
+    }
+
+    const stateVal = validateUF(formData.estado, { required: false });
+    if (!stateVal.isValid) {
+      Alert.alert('Atenção', stateVal.message);
       return;
     }
 
@@ -97,15 +143,15 @@ export default function EditarClienteModal({ visible, cliente, onClose, onSave }
       complement: formData.complemento || '',
       neighborhood: formData.bairro || '',
       city: formData.cidade || '',
-      state: formData.estado || '',
+      state: formData.estado ? formData.estado.toUpperCase() : '',
       cep: formData.cep || '',
     };
 
     onSave({
-      name: formData.nome,
-      cpf: formData.cargo,
-      email: formData.email,
-      phone: formData.telefone,
+      name: formData.nome.trim(),
+      cpf: formData.cargo.trim(),
+      email: formData.email.trim(),
+      phone: formData.telefone.trim(),
       address: JSON.stringify(addressObj),
     });
   };
@@ -144,14 +190,16 @@ export default function EditarClienteModal({ visible, cliente, onClose, onSave }
             />
           </View>
 
-          {/* Cargo */}
+          {/* Cargo (CPF) */}
           <View style={styles.fieldContainer}>
             <Text style={styles.label}>CPF</Text>
             <TextInput
               style={styles.input}
-              placeholder="Digite o CPF"
+              placeholder="000.000.000-00"
+              keyboardType="numeric"
+              maxLength={14}
               value={formData.cargo}
-              onChangeText={(value) => handleInputChange('cargo', value)}
+              onChangeText={(value) => handleInputChange('cargo', formatCPF(value))}
             />
           </View>
 
@@ -162,6 +210,8 @@ export default function EditarClienteModal({ visible, cliente, onClose, onSave }
               style={styles.input}
               placeholder="seu.email@empresa.com.br"
               keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
               value={formData.email}
               onChangeText={(value) => handleInputChange('email', value)}
             />
@@ -174,8 +224,9 @@ export default function EditarClienteModal({ visible, cliente, onClose, onSave }
               style={styles.input}
               placeholder="(11) 99999-9999"
               keyboardType="phone-pad"
+              maxLength={15}
               value={formData.telefone}
-              onChangeText={(value) => handleInputChange('telefone', value)}
+              onChangeText={(value) => handleInputChange('telefone', formatPhone(value))}
             />
           </View>
 
@@ -189,8 +240,9 @@ export default function EditarClienteModal({ visible, cliente, onClose, onSave }
                 style={styles.cepInput}
                 placeholder="00000-000"
                 keyboardType="numeric"
+                maxLength={9}
                 value={formData.cep}
-                onChangeText={(value) => handleInputChange('cep', value)}
+                onChangeText={(value) => handleInputChange('cep', formatCEP(value))}
               />
               <TouchableOpacity
                 style={styles.buscarButton}
@@ -208,13 +260,17 @@ export default function EditarClienteModal({ visible, cliente, onClose, onSave }
 
           {/* Estado */}
           <View style={styles.fieldContainer}>
-            <Text style={styles.label}>Estado</Text>
+            <Text style={styles.label}>Estado (UF)</Text>
             <TextInput
               style={styles.input}
               placeholder="SP"
               maxLength={2}
+              autoCapitalize="characters"
+              autoCorrect={false}
               value={formData.estado}
-              onChangeText={(value) => handleInputChange('estado', value.toUpperCase())}
+              onChangeText={(value) =>
+                handleInputChange('estado', value.slice(0, 2).toUpperCase())
+              }
             />
           </View>
 
