@@ -12,7 +12,7 @@ import { projectRepository } from '../../src/database/repositories';
 import { useAuth, useSync } from '../../src/hooks';
 import AppIcon from '../../components/common/AppIcon';
 import SearchBar from '../../components/projetos/SearchBar';
-import FilterTabs from '../../components/projetos/FilterTabs';
+import FilterTabs, { matchProjectStatus } from '../../components/projetos/FilterTabs';
 import ProjetoCard from '../../components/projetos/ProjetoCard';
 
 export default function EngineerObras({ onMenuPress, onProjetoPress }) {
@@ -63,13 +63,7 @@ export default function EngineerObras({ onMenuPress, onProjetoPress }) {
     let filtered = projetosData;
 
     if (activeFilter !== 'todos') {
-      const statusMap = {
-        em_andamento: ['IN_PROGRESS', 'em_andamento'],
-        pendente: ['PENDING', 'pendente'],
-        concluido: ['COMPLETED', 'concluido'],
-      };
-      const allowed = statusMap[activeFilter] || [activeFilter];
-      filtered = filtered.filter((p) => allowed.includes(p.status));
+      filtered = filtered.filter((p) => matchProjectStatus(p.status, activeFilter));
     }
 
     if (searchText.trim()) {
@@ -137,7 +131,11 @@ export default function EngineerObras({ onMenuPress, onProjetoPress }) {
       </View>
 
       <SearchBar onSearch={setSearchText} />
-      <FilterTabs activeFilter={activeFilter} onFilterChange={setActiveFilter} />
+      <FilterTabs
+        activeFilter={activeFilter}
+        onFilterChange={setActiveFilter}
+        projetos={projetosData}
+      />
 
       {/* Lista de Obras */}
       <View style={styles.projetosContainer}>

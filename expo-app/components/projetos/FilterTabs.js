@@ -1,14 +1,40 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, View, TouchableOpacity, Text, ScrollView } from 'react-native';
 
-const FILTERS = [
-  { id: 'todos', label: 'Todos (5)', count: 5 },
-  { id: 'em_andamento', label: 'Em andamento (2)', count: 2 },
-  { id: 'pendente', label: 'Pendente (2)', count: 2 },
-  { id: 'concluido', label: 'Concluído', count: 1 },
+export const FILTER_CONFIG = [
+  { id: 'todos', label: 'Todos' },
+  { id: 'em_andamento', label: 'Em andamento' },
+  { id: 'pendente', label: 'Pendente' },
+  { id: 'concluido', label: 'Concluído' },
 ];
 
-export default function FilterTabs({ activeFilter, onFilterChange }) {
+export const matchProjectStatus = (status, filterId) => {
+  if (filterId === 'todos') return true;
+  const s = String(status || '').toLowerCase().trim();
+  switch (filterId) {
+    case 'em_andamento':
+      return s === 'in_progress' || s === 'em_andamento';
+    case 'pendente':
+      return s === 'pending' || s === 'pendente' || !s;
+    case 'concluido':
+      return s === 'completed' || s === 'concluido' || s === 'concluído';
+    default:
+      return s === filterId;
+  }
+};
+
+export default function FilterTabs({ activeFilter, onFilterChange, projetos = [], counts: customCounts }) {
+  const counts = useMemo(() => {
+    if (customCounts) return customCounts;
+    const list = Array.isArray(projetos) ? projetos : [];
+    return {
+      todos: list.length,
+      em_andamento: list.filter((p) => matchProjectStatus(p.status, 'em_andamento')).length,
+      pendente: list.filter((p) => matchProjectStatus(p.status, 'pendente')).length,
+      concluido: list.filter((p) => matchProjectStatus(p.status, 'concluido')).length,
+    };
+  }, [projetos, customCounts]);
+
   return (
     <ScrollView
       horizontal
@@ -16,25 +42,31 @@ export default function FilterTabs({ activeFilter, onFilterChange }) {
       style={styles.container}
       contentContainerStyle={styles.contentContainer}
     >
-      {FILTERS.map((filter) => (
-        <TouchableOpacity
-          key={filter.id}
-          style={[
-            styles.tab,
-            activeFilter === filter.id && styles.tabActive,
-          ]}
-          onPress={() => onFilterChange(filter.id)}
-        >
-          <Text
+      {FILTER_CONFIG.map((filter) => {
+        const count = counts[filter.id] ?? 0;
+        const isActive = activeFilter === filter.id;
+
+        return (
+          <TouchableOpacity
+            key={filter.id}
             style={[
-              styles.tabLabel,
-              activeFilter === filter.id && styles.tabLabelActive,
+              styles.tab,
+              isActive && styles.tabActive,
             ]}
+            onPress={() => onFilterChange(filter.id)}
+            activeOpacity={0.7}
           >
-            {filter.label}
-          </Text>
-        </TouchableOpacity>
-      ))}
+            <Text
+              style={[
+                styles.tabLabel,
+                isActive && styles.tabLabelActive,
+              ]}
+            >
+              {filter.label} ({count})
+            </Text>
+          </TouchableOpacity>
+        );
+      })}
     </ScrollView>
   );
 }

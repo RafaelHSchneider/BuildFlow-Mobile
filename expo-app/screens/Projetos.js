@@ -13,7 +13,7 @@ import { useSync } from '../src/hooks';
 import ProjetosHeader from '../components/projetos/ProjetosHeader';
 import ProjetosTitle from '../components/projetos/ProjetosTitle';
 import SearchBar from '../components/projetos/SearchBar';
-import FilterTabs from '../components/projetos/FilterTabs';
+import FilterTabs, { matchProjectStatus } from '../components/projetos/FilterTabs';
 import ProjetoCard from '../components/projetos/ProjetoCard';
 import CadastroProjetoModal from '../components/projetos/CadastroProjetoModal';
 
@@ -65,13 +65,7 @@ export default function Projetos({ onMenuPress, onProjetoPress }) {
 
     // Apply status filter
     if (activeFilter !== 'todos') {
-      const statusMap = {
-        em_andamento: ['IN_PROGRESS', 'em_andamento'],
-        pendente: ['PENDING', 'pendente'],
-        concluido: ['COMPLETED', 'concluido'],
-      };
-      const allowed = statusMap[activeFilter] || [activeFilter];
-      filtered = filtered.filter((p) => allowed.includes(p.status));
+      filtered = filtered.filter((p) => matchProjectStatus(p.status, activeFilter));
     }
 
     // Apply search filter
@@ -135,7 +129,11 @@ export default function Projetos({ onMenuPress, onProjetoPress }) {
       <ProjetosHeader onMenuPress={onMenuPress} />
       <ProjetosTitle onNovoProjetoPress={handleNovoProjetoPress} />
       <SearchBar onSearch={setSearchText} />
-      <FilterTabs activeFilter={activeFilter} onFilterChange={setActiveFilter} />
+      <FilterTabs
+        activeFilter={activeFilter}
+        onFilterChange={setActiveFilter}
+        projetos={projetosData}
+      />
 
       <View style={styles.projetosContainer}>
         {filteredProjetos && filteredProjetos.length > 0 ? (
