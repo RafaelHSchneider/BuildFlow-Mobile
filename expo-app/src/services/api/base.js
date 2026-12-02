@@ -20,8 +20,13 @@ export const setOnUnauthorized = (handler) => {
   unauthorizedHandler = handler;
 };
 
+const DEFAULT_TIMEOUT_MS = 25000;
+
 export const apiCall = async (endpoint, options = {}) => {
   const url = `${API_BASE_URL}${endpoint}`;
+  const timeoutMs = options.timeout ?? DEFAULT_TIMEOUT_MS;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const headers = {
@@ -42,6 +47,7 @@ export const apiCall = async (endpoint, options = {}) => {
       method: options.method || 'GET',
       headers,
       body,
+      signal: controller.signal,
     });
 
     const responseData = await response.json();
@@ -68,10 +74,18 @@ export const apiCall = async (endpoint, options = {}) => {
 
     return responseData;
   } catch (error) {
+    if (error.name === 'AbortError') {
+      const timeoutError = new Error('Tempo limite de conexão esgotado. Tente novamente.');
+      timeoutError.isTimeout = true;
+      console.error('Erro na requisição:', timeoutError.message);
+      throw timeoutError;
+    }
     if (error.status !== 403) {
       console.error('Erro na requisição:', error.message);
     }
     throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
 };
 

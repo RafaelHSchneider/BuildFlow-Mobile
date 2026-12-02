@@ -3,31 +3,51 @@ import { CREATE_TABLES_SQL } from './schema';
 
 const DB_NAME = 'buildflow.db';
 let dbInstance = null;
+let dbPromise = null;
+let initPromise = null;
 
 /**
  * Retorna a instância ativa do banco de dados SQLite
- * Inicializa automaticamente se ainda não estiver aberta.
+ * Garante singleton real mesmo com múltiplas chamadas concorrentes.
  */
 export const getDatabase = async () => {
-  if (!dbInstance) {
-    dbInstance = await SQLite.openDatabaseAsync(DB_NAME);
+  if (dbInstance) {
+    return dbInstance;
   }
-  return dbInstance;
+  if (!dbPromise) {
+    dbPromise = SQLite.openDatabaseAsync(DB_NAME)
+      .then((db) => {
+        dbInstance = db;
+        return db;
+      })
+      .catch((err) => {
+        dbPromise = null;
+        throw err;
+      });
+  }
+  return dbPromise;
 };
 
 /**
- * Inicializa as tabelas, índices e pragmas do SQLite
+ * Inicializa as tabelas, índices e pragmas do SQLite (executado uma única vez)
  */
 export const initDatabase = async () => {
-  try {
-    const db = await getDatabase();
-    await db.execAsync(CREATE_TABLES_SQL);
-    console.log('[SQLite] Banco de dados inicializado com sucesso.');
-    return db;
-  } catch (error) {
-    console.error('[SQLite Error] Falha ao inicializar o banco de dados:', error);
-    throw error;
+  if (!initPromise) {
+    initPromise = (async () => {
+      try {
+        const db = await getDatabase();
+        await db.execAsync('PRAGMA busy_timeout = 5000;');
+        await db.execAsync(CREATE_TABLES_SQL);
+        console.log('[SQLite] Banco de dados inicializado com sucesso.');
+        return db;
+      } catch (error) {
+        initPromise = null;
+        console.error('[SQLite Error] Falha ao inicializar o banco de dados:', error);
+        throw error;
+      }
+    })();
   }
+  return initPromise;
 };
 
 /**
